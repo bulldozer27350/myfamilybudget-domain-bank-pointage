@@ -4,24 +4,20 @@ Toutes les versions publiées de ce dépôt respectent la spécification [SemVer
 
 ---
 
-## [0.1.1-SNAPSHOT] - En cours
+## [0.1.1-SNAPSHOT] - 2026-11-28
 
 ### Type de release
-**Développement en cours** (reprise après la version `0.1.0`, aucune release stable produite
-depuis)
+**MINEUR** (Support du provisionnement des charges périodiques - PROV-03 & PROV-04)
 
 ### Résumé
-Reprise du développement en continu ; aucun changement de code ni de comportement métier pour
-l'instant : `bank-pointage-api` et `bank-pointage-core` restent identiques à la version `0.1.0`.
+Ajout du support des mois d'échéance réelles (`dueMonths`) sur `BudgetLineProjection` et `PointageInput`, nouveaux statuts de pointage pour les mois hors échéance (`to_provision` et `provisioned`), calcul de l'attendu (montant par échéance ou 0), table et entité Liquibase `bank_line_provision`, et port `BankProvisionStore`.
 
 ### Changements par composant
-- **`pom.xml`, `bank-pointage-api/pom.xml`, `bank-pointage-core/pom.xml`** : reprise du
-  développement en continu après la release `0.1.0`, version bumpée vers `0.1.1-SNAPSHOT`
-  conformément à l'étape 4 du processus de release documenté dans `README.md`.
+- **`bank-pointage-api`** : `BudgetLineProjection` étendu avec `dueMonths` et méthodes dérivées (`amountPerOccurrence`, `isPeriodic`, `isDueInMonth`) ; `PointageInput` étendu avec `provisionedLineIds` ; nouveau port `BankProvisionStore`.
+- **`bank-pointage-core`** : `DefaultPointageCalculationService` mis à jour pour détecter les mois d'échéance et hors échéance, attribuer les statuts `to_provision`/`provisioned` et recalculer l'attendu ; table `bank_line_provision` ajoutée via Liquibase (`prov-04-bank-line-provision`) ; `JpaBankProvisionStore` implémenté avec `BankLineProvisionEntity` et `BankLineProvisionRepository`.
 
 ### Rétro-compatibilité & Compatibilité binaire
-Aucun changement de code : compatibilité binaire et fonctionnelle strictement identique à
-`0.1.0`. Ce patch est de gestion de version uniquement.
+Rétro-compatible : tous les constructeurs et méthodes antérieurs sont préservés ; vérifié avec succès par japicmp.
 
 ---
 

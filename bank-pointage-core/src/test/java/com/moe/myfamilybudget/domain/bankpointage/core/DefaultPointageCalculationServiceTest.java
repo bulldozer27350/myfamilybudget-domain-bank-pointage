@@ -265,4 +265,56 @@ class DefaultPointageCalculationServiceTest {
         assertThat(service.calculateRealByLine((PointageInput) null)).isEmpty();
         assertThat(service.calculateMonthBankSummary((PointageInput) null).unpointedCount()).isZero();
     }
+
+    @Test
+    @DisplayName("Ligne périodique hors échéance : statut to_provision si non coché, provisioned si coché, attendu = 0")
+    void testPeriodicLineHorsEcheance() {
+        // Ligne semestrielle : échéances en mars (3) et septembre (9)
+        BudgetLineProjection periodicLine = new BudgetLineProjection(
+                "p1", "Taxe foncière", "charge", new BigDecimal("100.00"), "impots", List.of(3, 9)
+        );
+
+        // En février (2) : hors échéance, non provisionnée
+        PointageInput inputFebUnprov = new PointageInput(
+                List.of(), List.of(), List.of(periodicLine), new PointagePeriod("2026-02"), Set.of()
+        );
+        PointageLineStatusModel statusFebUnprov = service.calculateLineStatus(periodicLine, inputFebUnprov, BigDecimal.ZERO);
+        assertThat(statusFebUnprov.status()).isEqualTo("to_provision");
+        assertThat(statusFebUnprov.expectedAmount()).isEqualByComparingTo(BigDecimal.ZERO);
+
+        // En février (2) : hors échéance, provisionnée
+        PointageInput inputFebProv = new PointageInput(
+                List.of(), List.of(), List.of(periodicLine), new PointagePeriod("2026-02"), Set.of("p1")
+        );
+        PointageLineStatusModel statusFebProv = service.calculateLineStatus(periodicLine, inputFebProv, BigDecimal.ZERO);
+        assertThat(statusFebProv.status()).isEqualTo("provisioned");
+        assertThat(statusFebProv.expectedAmount()).isEqualByComparingTo(BigDecimal.ZERO);
+    }
+
+    @Test
+    @DisplayName("Ligne périodique en mois d'échéance : attendu recalculé au montant par échéance et pointage bancaire habituel")
+    void testPeriodicLineMoisEcheance() {
+        // 100€/mois, 2 échéances -> 600€ par échéance (1200 / 2)
+        BudgetLineProjection periodicLine = new BudgetLineProjection(
+                "p1", "Assurance", "charge", new BigDecimal("100.00"), "assurance", List.of(3, 9)
+        );
+
+        // En mars (3) sans rapprochement -> pending avec 600€ attendu
+        PointageInput inputMarchPending = new PointageInput(
+                List.of(), List.of(), List.of(periodicLine), new PointagePeriod("2026-03"), Set.of()
+        );
+        PointageLineStatusModel statusPending = service.calculateLineStatus(periodicLine, inputMarchPending, BigDecimal.ZERO);
+        assertThat(statusPending.status()).isEqualTo("pending");
+        assertThat(statusPending.expectedAmount()).isEqualByComparingTo("600.00");
+
+        // En mars (3) avec rapprochement de 600€ -> match
+        BankImportModel.MatchingLinkModel link = new BankImportModel.MatchingLinkModel("p1", List.of("tx1"));
+        PointageInput inputMarchMatch = new PointageInput(
+                List.of(), List.of(link), List.of(periodicLine), new PointagePeriod("2026-03"), Set.of()
+        );
+        PointageLineStatusModel statusMatch = service.calculateLineStatus(periodicLine, inputMarchMatch, new BigDecimal("600.00"));
+        assertThat(statusMatch.status()).isEqualTo("match");
+        assertThat(statusMatch.expectedAmount()).isEqualByComparingTo("600.00");
+        assertThat(statusMatch.realAmount()).isEqualByComparingTo("600.00");
+    }
 }

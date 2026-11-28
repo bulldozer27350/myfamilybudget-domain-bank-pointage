@@ -244,4 +244,29 @@
         </addColumn>
     </changeSet>
 
+    <!--
+        PROV-04 : Persistance de l'état coché / non coché de provision pour les lignes budgétaires périodiques
+        sur les mois hors échéance ("mis de côté").
+    -->
+    <changeSet author="PROV-04" id="prov-04-bank-line-provision">
+        <createTable tableName="bank_line_provision">
+            <column autoIncrement="true" name="id" type="BIGINT">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="bank_line_provision_pkey"/>
+            </column>
+            <column name="matching_month" type="VARCHAR(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="budget_line_id" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="provisioned" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint columnNames="matching_month, budget_line_id" constraintName="bank_line_provision_uk" tableName="bank_line_provision"/>
+        <createIndex indexName="bank_line_provision_month_idx" tableName="bank_line_provision">
+            <column name="matching_month"/>
+        </createIndex>
+    </changeSet>
+
 </databaseChangeLog>

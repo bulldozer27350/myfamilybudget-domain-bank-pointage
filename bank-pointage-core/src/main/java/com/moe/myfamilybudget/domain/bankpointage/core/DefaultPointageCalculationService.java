@@ -217,23 +217,55 @@ public final class DefaultPointageCalculationService implements PointageCalculat
     }
 
     /**
-     * Évalue le statut de pointage pour une ligne budgétaire ("pending", "match", "economy", "over").
+     * Évalue le statut de pointage pour une ligne budgétaire ("pending", "match", "economy", "over", "to_provision", "provisioned").
      */
     @Override
     public PointageLineStatusModel calculateLineStatus(
             BudgetLineProjection line,
             BankImportModel.MatchingModel matching,
             BigDecimal realAmount) {
-        return calculateLineStatusFromLinks(line, matching != null ? matching.links() : null, realAmount);
+        String monthISO = matching != null ? matching.month() : "";
+        return calculateLineStatus(line, matching != null ? matching.links() : null, realAmount, monthISO, Collections.emptySet());
     }
 
-    private static PointageLineStatusModel calculateLineStatusFromLinks(
+    /**
+     * Statut de pointage d'une ligne budgétaire de {@code input}.
+     */
+    @Override
+    public PointageLineStatusModel calculateLineStatus(BudgetLineProjection line, PointageInput input, BigDecimal realAmount) {
+        String monthISO = input != null && input.period() != null ? input.period().monthISO() : "";
+        Set<String> provisioned = input != null && input.provisionedLineIds() != null ? input.provisionedLineIds() : Collections.emptySet();
+        return calculateLineStatus(line, input != null ? input.matchings() : null, realAmount, monthISO, provisioned);
+    }
+
+    private static PointageLineStatusModel calculateLineStatus(
             BudgetLineProjection line,
             List<BankImportModel.MatchingLinkModel> links,
-            BigDecimal realAmount) {
+            BigDecimal realAmount,
+            String monthISO,
+            Set<String> provisionedLineIds) {
 
         if (line == null) {
             throw new IllegalArgumentException("La ligne budgétaire ne peut pas être nulle.");
+        }
+
+        Integer monthNum = parseMonthNumber(monthISO);
+
+        // Si la ligne est périodique et que le mois actuel n'est pas un mois d'échéance (mois hors échéance)
+        if (line.isPeriodic() && monthNum != null && !line.isDueInMonth(monthNum)) {
+            boolean isProvisioned = provisionedLineIds != null && provisionedLineIds.contains(line.id());
+            String status = isProvisioned ? "provisioned" : "to_provision";
+            BigDecimal prevu = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+            BigDecimal reel = realAmount != null ? realAmount.setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
+            return new PointageLineStatusModel(line.id(), status, prevu, reel, reel.subtract(prevu));
+        }
+
+        // Mois d'échéance (pour ligne périodique) ou mois normal (pour ligne standard)
+        BigDecimal prevu;
+        if (line.isPeriodic()) {
+            prevu = line.amountPerOccurrence();
+        } else {
+            prevu = line.monthly() != null ? line.monthly().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
         }
 
         BankImportModel.MatchingLinkModel link = null;
@@ -245,11 +277,10 @@ public final class DefaultPointageCalculationService implements PointageCalculat
         }
 
         if (link == null || link.txIds() == null || link.txIds().isEmpty()) {
-            return new PointageLineStatusModel(line.id(), "pending", line.monthly(), BigDecimal.ZERO, line.monthly());
+            return new PointageLineStatusModel(line.id(), "pending", prevu, BigDecimal.ZERO, prevu);
         }
 
         BigDecimal reel = realAmount != null ? realAmount.setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
-        BigDecimal prevu = line.monthly() != null ? line.monthly().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
         BigDecimal diff = reel.subtract(prevu).abs();
 
         BigDecimal tolerance = prevu.multiply(new BigDecimal("0.02")).max(BigDecimal.ONE).setScale(2, RoundingMode.HALF_UP);
@@ -264,6 +295,17 @@ public final class DefaultPointageCalculationService implements PointageCalculat
         }
 
         return new PointageLineStatusModel(line.id(), status, prevu, reel, reel.subtract(prevu));
+    }
+
+    private static Integer parseMonthNumber(String monthISO) {
+        if (monthISO == null || monthISO.isBlank()) return null;
+        try {
+            int dash = monthISO.indexOf('-');
+            if (dash > 0 && dash + 3 <= monthISO.length()) {
+                return Integer.parseInt(monthISO.substring(dash + 1, dash + 3));
+            }
+        } catch (Exception ignored) {}
+        return null;
     }
 
     // --- Points d'entrée sur PointageInput (RF-501) ---
@@ -310,14 +352,6 @@ public final class DefaultPointageCalculationService implements PointageCalculat
             return calculateMonthBankSummary(null, null);
         }
         return calculateMonthBankSummary(filterTransactionsForMonth(input), calculatePointedTxIds(input));
-    }
-
-    /**
-     * Statut de pointage d'une ligne budgétaire de {@code input}.
-     */
-    @Override
-    public PointageLineStatusModel calculateLineStatus(BudgetLineProjection line, PointageInput input, BigDecimal realAmount) {
-        return calculateLineStatusFromLinks(line, input != null ? input.matchings() : null, realAmount);
     }
 
     /**

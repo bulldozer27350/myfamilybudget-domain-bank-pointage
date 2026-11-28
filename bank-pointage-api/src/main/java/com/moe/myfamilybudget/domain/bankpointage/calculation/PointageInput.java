@@ -2,6 +2,7 @@ package com.moe.myfamilybudget.domain.bankpointage.calculation;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportModel;
 
@@ -17,21 +18,32 @@ import com.moe.myfamilybudget.domain.bankpointage.model.BankImportModel;
  * <p>Les transactions et liens réutilisent volontairement les types de {@code BankImportModel}
  * (calculateur déjà pur, à ne pas dupliquer). Aucun {@code BankImportInput} global n'est introduit.
  *
- * @param transactions      transactions bancaires prises en compte
- * @param matchings         liens de rapprochement (ligne budgétaire / transactions) du mois
- * @param activeBudgetLines lignes budgétaires actives pour {@code period}
- * @param period            mois pointé
+ * @param transactions       transactions bancaires prises en compte
+ * @param matchings          liens de rapprochement (ligne budgétaire / transactions) du mois
+ * @param activeBudgetLines  lignes budgétaires actives pour {@code period}
+ * @param period             mois pointé
+ * @param provisionedLineIds identifiants des lignes pour lesquelles la provision "mise de côté" a été cochée
  */
 public record PointageInput(
         List<BankImportModel.BankTransactionModel> transactions,
         List<BankImportModel.MatchingLinkModel> matchings,
         List<BudgetLineProjection> activeBudgetLines,
-        PointagePeriod period) {
+        PointagePeriod period,
+        Set<String> provisionedLineIds) {
 
     public PointageInput {
         if (transactions == null) transactions = Collections.emptyList();
         if (matchings == null) matchings = Collections.emptyList();
         if (activeBudgetLines == null) activeBudgetLines = Collections.emptyList();
         if (period == null) period = new PointagePeriod("");
+        if (provisionedLineIds == null) provisionedLineIds = Collections.emptySet();
+    }
+
+    public PointageInput(
+            List<BankImportModel.BankTransactionModel> transactions,
+            List<BankImportModel.MatchingLinkModel> matchings,
+            List<BudgetLineProjection> activeBudgetLines,
+            PointagePeriod period) {
+        this(transactions, matchings, activeBudgetLines, period, Collections.emptySet());
     }
 }
