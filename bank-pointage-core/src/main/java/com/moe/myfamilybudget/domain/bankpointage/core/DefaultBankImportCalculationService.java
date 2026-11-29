@@ -261,7 +261,7 @@ public final class DefaultBankImportCalculationService implements BankImportCalc
                 result.add(new BankImportModel.PendingOperationModel(
                         op.id(), op.date(), op.expectedDate(), op.type(), op.refNumber(),
                         op.label(), op.amount(), match.get().categoryId(), op.status(),
-                        op.linkedTxId(), op.clearedDate(), op.notes(), op.splits()
+                        op.linkedTxId(), op.clearedDate(), op.notes(), op.splits(), op.budgetLineId(), op.origin()
                 ));
             } else {
                 result.add(op);
@@ -522,7 +522,7 @@ public final class DefaultBankImportCalculationService implements BankImportCalc
                         updatedOps.add(new BankImportModel.PendingOperationModel(
                                 op.id(), op.date(), op.expectedDate(), op.type(), op.refNumber(),
                                 op.label(), op.amount(), op.categoryId(), "cleared", found.id(),
-                                found.date(), op.notes(), op.splits(), op.budgetLineId()
+                                found.date(), op.notes(), op.splits(), op.budgetLineId(), op.origin()
                         ));
                     } else {
                         needsReviewCount++;
@@ -558,7 +558,7 @@ public final class DefaultBankImportCalculationService implements BankImportCalc
                     updatedOps.add(new BankImportModel.PendingOperationModel(
                             op.id(), op.date(), op.expectedDate(), op.type(), op.refNumber(),
                             op.label(), op.amount(), op.categoryId(), "cleared", found.id(),
-                            found.date(), op.notes(), op.splits(), op.budgetLineId()
+                            found.date(), op.notes(), op.splits(), op.budgetLineId(), op.origin()
                     ));
                 } else {
                     needsReviewCount++;
@@ -794,7 +794,9 @@ public final class DefaultBankImportCalculationService implements BankImportCalc
                         null,
                         null,
                         mergedNotes,
-                        splitsToKeep
+                        splitsToKeep,
+                        op.budgetLineId(),
+                        op.origin()
                 ));
             } else if (bankOp != null && op.id().equals(bankOp.id())) {
                 // If the bank operation was already added to pending operations, remove/skip it to avoid duplicate

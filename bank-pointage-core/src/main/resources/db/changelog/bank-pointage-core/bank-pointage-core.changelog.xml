@@ -269,4 +269,16 @@
         </createIndex>
     </changeSet>
 
+    <!--
+        PROV-15 : origine d'une operation en attente ("manual" par defaut, "treasury-import" pour
+        une operation creee automatiquement a partir d'une charge periodique certaine - PROV-19).
+    -->
+    <changeSet author="PROV-15" id="prov-15-bank-pending-operation-origin">
+        <addColumn tableName="bank_pending_operation">
+            <column name="origin" type="VARCHAR(32)" defaultValue="manual">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
 </databaseChangeLog>

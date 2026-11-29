@@ -192,7 +192,8 @@ public record BankImportModel(
             String clearedDate,
             String notes,
             List<BankTransactionSplitModel> splits,
-            String budgetLineId
+            String budgetLineId,
+            String origin
     ) {
         public PendingOperationModel {
             if (id == null || id.isBlank()) id = java.util.UUID.randomUUID().toString().substring(0, 8);
@@ -207,6 +208,27 @@ public record BankImportModel(
             if (notes == null) notes = "";
             if (splits == null) splits = Collections.emptyList();
             if (budgetLineId == null) budgetLineId = "";
+            if (origin == null || origin.isBlank()) origin = "manual";
+        }
+
+        /** Rétro-compatible PROV-11 et antérieur (sans {@code origin}, qui vaut "manual" par défaut). */
+        public PendingOperationModel(
+                String id,
+                String date,
+                String expectedDate,
+                String type,
+                String refNumber,
+                String label,
+                BigDecimal amount,
+                String categoryId,
+                String status,
+                String linkedTxId,
+                String clearedDate,
+                String notes,
+                List<BankTransactionSplitModel> splits,
+                String budgetLineId
+        ) {
+            this(id, date, expectedDate, type, refNumber, label, amount, categoryId, status, linkedTxId, clearedDate, notes, splits, budgetLineId, "manual");
         }
 
         public PendingOperationModel(

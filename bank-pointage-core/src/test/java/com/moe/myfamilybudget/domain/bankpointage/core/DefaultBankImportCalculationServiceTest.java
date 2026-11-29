@@ -229,7 +229,8 @@ class DefaultBankImportCalculationServiceTest {
         void testMergePendingOperation() {
             BankImportModel.PendingOperationModel manualOp = new BankImportModel.PendingOperationModel(
                     "man_1", "2026-01-15", "2026-01-15", "cb", "", "Saisie manuelle Resto",
-                    new BigDecimal("-40.00"), "cat_resto_perso", "pending", null, null, "Note perso"
+                    new BigDecimal("-40.00"), "cat_resto_perso", "pending", null, null, "Note perso",
+                    List.of(), "chg_resto", "treasury-import"
             );
 
             BankImportModel.PendingOperationModel bankOp = new BankImportModel.PendingOperationModel(
@@ -253,6 +254,9 @@ class DefaultBankImportCalculationServiceTest {
             assertThat(merged.status()).isEqualTo("pending"); // Reste en statut pending
             assertThat(merged.linkedTxId()).isNull();
             assertThat(merged.clearedDate()).isNull();
+            // PROV-15 : budgetLineId et origin ne doivent pas etre reinitialises par le merge.
+            assertThat(merged.budgetLineId()).isEqualTo("chg_resto");
+            assertThat(merged.origin()).isEqualTo("treasury-import");
         }
     }
 
@@ -389,6 +393,60 @@ class DefaultBankImportCalculationServiceTest {
             assertThat(result.matchCount()).isEqualTo(1);
             assertThat(result.needsReviewCount()).isEqualTo(0);
             assertThat(result.updatedOperations().get(0).status()).isEqualTo("cleared");
+        }
+
+        @Test
+        @DisplayName("origin (PROV-15) is retained through applyRulesToPendingOperations and a successful autoMatch")
+        void testOriginRetentionThroughCategorizationAndAutoMatch() {
+            BankImportModel.PendingOperationModel treasuryImportedOp = new BankImportModel.PendingOperationModel(
+                    "op_ti", "2026-03-01", "2026-03-01", "prelevement", "", "ASSURANCE AUTO",
+                    new BigDecimal("-55.00"), "", "pending", null, null, "", List.of(), "chg_assurance", "treasury-import"
+            );
+            assertThat(treasuryImportedOp.origin()).isEqualTo("treasury-import");
+            assertThat(treasuryImportedOp.budgetLineId()).isEqualTo("chg_assurance");
+
+            // La categorisation automatique (PROV-15) ne doit pas reinitialiser origin/budgetLineId.
+            List<BankImportModel.BankImportRuleModel> rules = List.of(
+                    new BankImportModel.BankImportRuleModel("r1", "ASSURANCE", "cat_assurance")
+            );
+            List<BankImportModel.PendingOperationModel> ruleApplied =
+                    service.applyRulesToPendingOperations(List.of(treasuryImportedOp), rules);
+            assertThat(ruleApplied.get(0).categoryId()).isEqualTo("cat_assurance");
+            assertThat(ruleApplied.get(0).origin()).isEqualTo("treasury-import");
+            assertThat(ruleApplied.get(0).budgetLineId()).isEqualTo("chg_assurance");
+
+            // Le rapprochement automatique (statut "cleared") ne doit pas non plus les reinitialiser.
+            List<BankImportModel.BankTransactionModel> txs = List.of(
+                    new BankImportModel.BankTransactionModel("tx_ti", "2026-03-02", "PRLV ASSURANCE AUTO", "", new BigDecimal("-55.00"), "cat_assurance")
+            );
+            AutoMatchResultModel result = service.autoMatchPendingOperations(ruleApplied, txs);
+            assertThat(result.matchCount()).isEqualTo(1);
+            assertThat(result.updatedOperations().get(0).status()).isEqualTo("cleared");
+            assertThat(result.updatedOperations().get(0).origin()).isEqualTo("treasury-import");
+            assertThat(result.updatedOperations().get(0).budgetLineId()).isEqualTo("chg_assurance");
+        }
+
+        @Test
+        @DisplayName("PendingOperationModel retro-compatible constructors default origin to \"manual\"")
+        void testPendingOperationModelOriginDefaultsToManual() {
+            BankImportModel.PendingOperationModel legacy12Args = new BankImportModel.PendingOperationModel(
+                    "op_legacy", "2026-01-01", "2026-01-01", "cb", "", "LIBELLE",
+                    new BigDecimal("-10.00"), "", "pending", null, null, ""
+            );
+            assertThat(legacy12Args.origin()).isEqualTo("manual");
+
+            BankImportModel.PendingOperationModel legacy13Args = new BankImportModel.PendingOperationModel(
+                    "op_legacy2", "2026-01-01", "2026-01-01", "cb", "", "LIBELLE",
+                    new BigDecimal("-10.00"), "", "pending", null, null, "", List.of()
+            );
+            assertThat(legacy13Args.origin()).isEqualTo("manual");
+
+            BankImportModel.PendingOperationModel legacy14Args = new BankImportModel.PendingOperationModel(
+                    "op_legacy3", "2026-01-01", "2026-01-01", "cb", "", "LIBELLE",
+                    new BigDecimal("-10.00"), "", "pending", null, null, "", List.of(), "chg_x"
+            );
+            assertThat(legacy14Args.origin()).isEqualTo("manual");
+            assertThat(legacy14Args.budgetLineId()).isEqualTo("chg_x");
         }
 
         @Test

@@ -4,6 +4,41 @@ Toutes les versions publiées de ce dépôt respectent la spécification [SemVer
 
 ---
 
+## [0.1.2-SNAPSHOT] - 2026-11-29
+
+### Type de release
+**MINEUR** (Origine d'une opération en attente - PROV-15)
+
+### Résumé
+Ajout du champ `origin` sur `PendingOperationModel` (chaîne, défaut `"manual"`) : marque les
+opérations créées automatiquement à partir d'une charge périodique certaine du silo Trésorerie
+(`origin = "treasury-import"`, PROV-19), distinctes des opérations saisies manuellement ou
+détectées par import bancaire (`"manual"`). Prépare l'import des prévisions dans les opérations
+en cours (`29-backlog-import-previsions-operations-en-cours.md`, dépôt `MyFamilyBudget`).
+
+### Changements par composant
+- **`bank-pointage-api`** : `PendingOperationModel` (record imbriqué de `BankImportModel`) étendu
+  avec `origin` (défaut `"manual"` si `null`/vide). Les deux constructeurs rétro-compatibles
+  existants (12 et 13 arguments) et le précédent constructeur canonique (14 arguments, désormais
+  une surcharge) valent tous `origin = "manual"`.
+- **`bank-pointage-core`** : colonne `origin` (`VARCHAR(32) NOT NULL DEFAULT 'manual'`) ajoutée à
+  `BankPendingOperationEntity` et migration Liquibase `prov-15-bank-pending-operation-origin` ;
+  mapping dans `BankRelationalMapper` ; dans `DefaultBankImportCalculationService`, les quatre
+  points de reconstruction d'un `PendingOperationModel` existant (règles de catégorisation
+  automatique, rapprochement par référence, rapprochement par montant/date, fusion manuel/bancaire)
+  corrigés pour propager `origin` (et, pour la catégorisation automatique et la fusion, également
+  `budgetLineId`, qui aurait sinon été silencieusement réinitialisé au passage par un constructeur
+  rétro-compatible — même défaut que celui corrigé en PROV-12 côté Trésorerie).
+- Tests `DefaultBankImportCalculationServiceTest` complétés (défauts rétro-compatibles,
+  préservation de `origin`/`budgetLineId` à travers la catégorisation, le rapprochement automatique
+  et la fusion manuel/bancaire).
+
+### Rétro-compatibilité & Compatibilité binaire
+Rétro-compatible : compatibilité ascendante préservée (nouveau composant de record, constructeurs
+existants conservés).
+
+---
+
 ## [0.1.1-SNAPSHOT] - 2026-11-28
 
 ### Type de release

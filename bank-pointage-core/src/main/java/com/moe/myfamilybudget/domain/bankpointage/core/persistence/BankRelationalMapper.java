@@ -114,7 +114,7 @@ public final class BankRelationalMapper {
                         .map(split -> new BankImportModel.BankTransactionSplitModel(split.getId(),
                                 split.getCategoryId(), split.getAmount(), split.getLabel()))
                         .toList(),
-                entity.getBudgetLineId());
+                entity.getBudgetLineId(), entity.getOrigin());
     }
 
     private static BankImportModel.MatchingModel toMatchingModel(BankMatchingEntity matching,
@@ -175,7 +175,7 @@ public final class BankRelationalMapper {
         return pendingOperations.stream()
                 .map(op -> new BankPendingOperationEntity(op.id(), op.date(), op.expectedDate(), op.type(),
                         op.refNumber(), op.label(), op.amount(), blankToNull(op.categoryId()), op.status(),
-                        op.linkedTxId(), op.clearedDate(), op.notes(), op.budgetLineId()))
+                        op.linkedTxId(), op.clearedDate(), op.notes(), op.budgetLineId(), op.origin()))
                 .toList();
     }
 

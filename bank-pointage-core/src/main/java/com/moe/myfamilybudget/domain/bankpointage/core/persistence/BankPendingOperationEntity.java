@@ -54,12 +54,23 @@ public class BankPendingOperationEntity implements Persistable<String> {
     @Column(name = "budget_line_id")
     private String budgetLineId;
 
+    @Column(name = "origin", nullable = false)
+    private String origin = "manual";
+
     public BankPendingOperationEntity() {
     }
 
     public BankPendingOperationEntity(String id, String operationDate, String expectedDate, String type,
             String refNumber, String label, BigDecimal amount, String categoryId, String status,
             String linkedTxId, String clearedDate, String notes, String budgetLineId) {
+        this(id, operationDate, expectedDate, type, refNumber, label, amount, categoryId, status,
+                linkedTxId, clearedDate, notes, budgetLineId, "manual");
+    }
+
+    /** PROV-15 : avec {@code origin} explicite ("manual" ou "treasury-import"). */
+    public BankPendingOperationEntity(String id, String operationDate, String expectedDate, String type,
+            String refNumber, String label, BigDecimal amount, String categoryId, String status,
+            String linkedTxId, String clearedDate, String notes, String budgetLineId, String origin) {
         this.id = id;
         this.operationDate = operationDate;
         this.expectedDate = expectedDate;
@@ -73,6 +84,7 @@ public class BankPendingOperationEntity implements Persistable<String> {
         this.clearedDate = clearedDate;
         this.notes = notes;
         this.budgetLineId = budgetLineId;
+        this.origin = (origin == null || origin.isBlank()) ? "manual" : origin;
     }
 
     public String getId() {
@@ -131,5 +143,9 @@ public class BankPendingOperationEntity implements Persistable<String> {
 
     public String getBudgetLineId() {
         return budgetLineId;
+    }
+
+    public String getOrigin() {
+        return origin;
     }
 }
