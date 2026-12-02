@@ -118,18 +118,34 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
     }
 
     /**
-     * Etape 4/5 : lecture paginee et filtree par etat de categorisation et par recherche texte sur le
-     * libelle, pour l'ecran de categorisation. Le filtre {@code search} est applique par la base, dans la
-     * meme requete que la categorisation et avant la pagination : les resultats d'une recherche ne sont
-     * jamais repartis sur plusieurs pages distinctes de celles que {@link BankTransactionPage} retourne.
-     * Charge uniquement les repartitions ({@code bank_transaction_split}) des transactions de la page
-     * (pas l'integralite de la table), via {@link BankTransactionSplitRepository#findByTransactionIdIn}.
+     * Etape 4/5 : lecture paginee et filtree par etat de categorisation et par les quatre filtres de colonne
+     * (libelle, date, montant, categorie), pour l'ecran de categorisation. Chaque filtre est applique par la
+     * base, dans la meme requete que la categorisation et avant la pagination : les resultats d'un filtre, sur
+     * quelque colonne que ce soit, ne sont jamais repartis sur plusieurs pages distinctes de celles que
+     * {@link BankTransactionPage} retourne. Charge uniquement les repartitions ({@code bank_transaction_split})
+     * des transactions de la page (pas l'integralite de la table), via
+     * {@link BankTransactionSplitRepository#findByTransactionIdIn}.
+     *
+     * <p>{@code amountFilter} est normalise ici (virgule -> point, espaces et symbole monetaire retires) afin
+     * de comparer a la representation decimale brute du montant en base ({@code CAST(... AS string)}) : une
+     * saisie au format affiche a l'ecran ("1 234,56 €") n'est donc pas comparee caractere a caractere a cette
+     * representation brute, mais une recherche sur les chiffres significatifs (ex. "1234,56" ou "80") trouve
+     * son resultat de la meme maniere, quelle que soit la page ou il se trouve.
      */
     @Override
-    public BankTransactionPage findTransactions(Boolean categorized, String search, int page, int size) {
+    public BankTransactionPage findTransactions(Boolean categorized, String search, String dateFilter,
+            String amountFilter, String categoryFilter, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "transactionDate"));
         String normalizedSearch = (search == null || search.isBlank()) ? null : search.trim();
-        Page<BankTransactionEntity> entityPage = transactionRepository.search(categorized, normalizedSearch, pageable);
+        String normalizedDateFilter = (dateFilter == null || dateFilter.isBlank()) ? null : dateFilter.trim();
+        String normalizedAmountFilter = (amountFilter == null || amountFilter.isBlank())
+                ? null
+                : amountFilter.trim().replace(",", ".").replaceAll("[\\s€]", "");
+        String normalizedCategoryFilter = (categoryFilter == null || categoryFilter.isBlank())
+                ? null
+                : categoryFilter.trim();
+        Page<BankTransactionEntity> entityPage = transactionRepository.search(categorized, normalizedSearch,
+                normalizedDateFilter, normalizedAmountFilter, normalizedCategoryFilter, pageable);
 
         List<String> transactionIds = entityPage.getContent().stream().map(BankTransactionEntity::getId).toList();
         Map<String, List<BankTransactionSplitEntity>> splitsByTransactionId = transactionSplitRepository
