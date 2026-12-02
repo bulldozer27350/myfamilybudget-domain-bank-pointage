@@ -118,21 +118,18 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
     }
 
     /**
-     * Etape 4/5 : lecture paginee et filtree par etat de categorisation, pour l'ecran de categorisation.
+     * Etape 4/5 : lecture paginee et filtree par etat de categorisation et par recherche texte sur le
+     * libelle, pour l'ecran de categorisation. Le filtre {@code search} est applique par la base, dans la
+     * meme requete que la categorisation et avant la pagination : les resultats d'une recherche ne sont
+     * jamais repartis sur plusieurs pages distinctes de celles que {@link BankTransactionPage} retourne.
      * Charge uniquement les repartitions ({@code bank_transaction_split}) des transactions de la page
      * (pas l'integralite de la table), via {@link BankTransactionSplitRepository#findByTransactionIdIn}.
      */
     @Override
-    public BankTransactionPage findTransactions(Boolean categorized, int page, int size) {
+    public BankTransactionPage findTransactions(Boolean categorized, String search, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "transactionDate"));
-        Page<BankTransactionEntity> entityPage;
-        if (categorized == null) {
-            entityPage = transactionRepository.findAll(pageable);
-        } else if (categorized) {
-            entityPage = transactionRepository.findByCategoryIdIsNotNull(pageable);
-        } else {
-            entityPage = transactionRepository.findByCategoryIdIsNull(pageable);
-        }
+        String normalizedSearch = (search == null || search.isBlank()) ? null : search.trim();
+        Page<BankTransactionEntity> entityPage = transactionRepository.search(categorized, normalizedSearch, pageable);
 
         List<String> transactionIds = entityPage.getContent().stream().map(BankTransactionEntity::getId).toList();
         Map<String, List<BankTransactionSplitEntity>> splitsByTransactionId = transactionSplitRepository
