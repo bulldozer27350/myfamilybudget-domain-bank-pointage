@@ -2,6 +2,7 @@ package com.moe.myfamilybudget.domain.bankpointage.core.persistence;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -118,13 +119,25 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
     }
 
     /**
-     * Etape 4/5 : lecture paginee et filtree par etat de categorisation et par les quatre filtres de colonne
-     * (libelle, date, montant, categorie), pour l'ecran de categorisation. Chaque filtre est applique par la
-     * base, dans la meme requete que la categorisation et avant la pagination : les resultats d'un filtre, sur
-     * quelque colonne que ce soit, ne sont jamais repartis sur plusieurs pages distinctes de celles que
-     * {@link BankTransactionPage} retourne. Charge uniquement les repartitions ({@code bank_transaction_split})
-     * des transactions de la page (pas l'integralite de la table), via
-     * {@link BankTransactionSplitRepository#findByTransactionIdIn}.
+     * Colonnes triables cote serveur (cle UI, telle qu'envoyee par le front, -> propriete de
+     * {@link BankTransactionEntity}) : volontairement restreint a une whitelist plutot que de construire un
+     * {@link Sort} depuis le texte client tel quel. "categoryId" (Categorie / Ventilation) est absente
+     * expres : pas d'ordre total simple des lors qu'une transaction peut etre ventilee sur plusieurs
+     * categories a la fois ; retombe donc sur le tri par defaut, comme toute cle non reconnue.
+     */
+    private static final Map<String, String> SORTABLE_COLUMNS = Map.of(
+            "date", "transactionDate",
+            "label", "label",
+            "amount", "amount");
+
+    /**
+     * Etape 4/5 : lecture paginee, filtree par etat de categorisation et par les quatre filtres de colonne
+     * (libelle, date, montant, categorie), et triee, pour l'ecran de categorisation. Chaque filtre ainsi que
+     * le tri sont appliques par la base, dans la meme requete que la categorisation et avant la pagination :
+     * les resultats d'un filtre, sur quelque colonne que ce soit, ou l'ordre d'un tri, ne sont jamais repartis
+     * sur plusieurs pages distinctes de celles que {@link BankTransactionPage} retourne. Charge uniquement
+     * les repartitions ({@code bank_transaction_split}) des transactions de la page (pas l'integralite de la
+     * table), via {@link BankTransactionSplitRepository#findByTransactionIdIn}.
      *
      * <p>{@code amountFilter} est normalise ici (virgule -> point, espaces et symbole monetaire retires) afin
      * de comparer a la representation decimale brute du montant en base ({@code CAST(... AS string)}) : une
@@ -134,8 +147,8 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
      */
     @Override
     public BankTransactionPage findTransactions(Boolean categorized, String search, String dateFilter,
-            String amountFilter, String categoryFilter, int page, int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "transactionDate"));
+            String amountFilter, String categoryFilter, String sortBy, String sortDir, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, resolveSort(sortBy, sortDir));
         String normalizedSearch = (search == null || search.isBlank()) ? null : search.trim();
         String normalizedDateFilter = (dateFilter == null || dateFilter.isBlank()) ? null : dateFilter.trim();
         String normalizedAmountFilter = (amountFilter == null || amountFilter.isBlank())
@@ -159,6 +172,20 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
 
         return new BankTransactionPage(transactions, entityPage.getNumber(), entityPage.getSize(),
                 entityPage.getTotalElements(), entityPage.getTotalPages());
+    }
+
+    /**
+     * {@code sortBy} non reconnu (absent, vide, ou colonne non listee dans {@link #SORTABLE_COLUMNS}, par
+     * exemple "categoryId") -> tri par defaut inchange (date decroissante). {@code sortDir} n'est consulte
+     * que si {@code sortBy} est reconnu ; toute valeur autre que "asc" (insensible a la casse) vaut "desc".
+     */
+    private static Sort resolveSort(String sortBy, String sortDir) {
+        String property = sortBy == null ? null : SORTABLE_COLUMNS.get(sortBy.trim().toLowerCase(Locale.ROOT));
+        if (property == null) {
+            return Sort.by(Sort.Direction.DESC, "transactionDate");
+        }
+        Sort.Direction direction = "asc".equalsIgnoreCase(sortDir) ? Sort.Direction.ASC : Sort.Direction.DESC;
+        return Sort.by(direction, property);
     }
 
     /** Un import {@code null} est ignore (aucune ecriture, aucun evenement), comme avant l'etape 3. */

@@ -9,12 +9,13 @@ import com.moe.myfamilybudget.domain.bankpointage.model.BankTransactionPage;
  * ce port sert spécifiquement l'écran de catégorisation, qui n'a besoin de voir qu'une page de transactions
  * à la fois.
  *
- * <p>Les filtres {@code search} (libellé), {@code dateFilter}, {@code amountFilter} et {@code categoryFilter}
- * sont tous appliqués par l'implémentation avant la pagination, afin que
- * {@link BankTransactionPage#totalElements()}/{@code totalPages} reflètent le nombre de résultats filtrés et
- * non celui de l'ensemble des transactions : un filtre, quel que soit le champ visé, ne doit jamais répartir
- * ses résultats sur plusieurs pages distinctes de celles qu'il retourne lui-même (plutôt qu'être refiltré,
- * après coup, sur la seule page déjà renvoyée).
+ * <p>Les filtres {@code search} (libellé), {@code dateFilter}, {@code amountFilter} et {@code categoryFilter},
+ * ainsi que le tri ({@code sortBy}/{@code sortDir}), sont tous appliqués par l'implémentation avant la
+ * pagination, afin que {@link BankTransactionPage#totalElements()}/{@code totalPages} reflètent le nombre de
+ * résultats filtrés et non celui de l'ensemble des transactions, et que les pages se succèdent dans l'ordre
+ * de tri demandé : ni un filtre ni un tri ne doit jamais répartir ses résultats sur plusieurs pages distinctes
+ * de celles qu'il retourne lui-même (plutôt qu'être refiltré/retrié après coup, sur la seule page déjà
+ * renvoyée).
  */
 public interface BankTransactionPageReader {
 
@@ -33,9 +34,15 @@ public interface BankTransactionPageReader {
      *                      {@code "__none__"} (non catégorisée, sans ventilation) et {@code "__split__"}
      *                      (ventilée, quelle que soit la catégorie des parts) ; {@code null} ou vide : pas de
      *                      filtre.
+     * @param sortBy        colonne de tri : {@code "date"}, {@code "label"} ou {@code "amount"} ; toute autre
+     *                      valeur (y compris {@code null}, vide, ou une colonne non triable comme la
+     *                      catégorie) retombe sur le tri par défaut (date décroissante).
+     * @param sortDir       sens du tri : {@code "asc"} ou {@code "desc"} (toute autre valeur, y compris
+     *                      {@code null}, équivaut à {@code "desc"}) ; ignoré si {@code sortBy} n'est pas
+     *                      reconnu.
      * @param page          numéro de page, 0-based.
      * @param size          taille de page (nombre de transactions par page).
      */
     BankTransactionPage findTransactions(Boolean categorized, String search, String dateFilter, String amountFilter,
-            String categoryFilter, int page, int size);
+            String categoryFilter, String sortBy, String sortDir, int page, int size);
 }
