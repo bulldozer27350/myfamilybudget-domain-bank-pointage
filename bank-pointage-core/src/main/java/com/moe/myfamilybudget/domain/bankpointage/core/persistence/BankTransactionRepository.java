@@ -28,6 +28,18 @@ import org.springframework.stereotype.Repository;
  * ou a l'une de ses ventilations via {@code EXISTS}), les deux jetons reserves {@code "__none__"} (aucune
  * categorie, aucune ventilation) et {@code "__split__"} (au moins une ventilation, quelle que soit sa
  * categorie).
+ *
+ * <p><strong>Piege Hibernate/PostgreSQL (corrige ici) :</strong> un parametre {@code String} utilise a la
+ * fois dans un test {@code :param IS NULL} et dans une concatenation/comparaison ({@code CONCAT}, {@code =},
+ * {@code NOT IN}) peut se voir attribuer le type {@code bytea} par PostgreSQL au lieu de {@code text} pour son
+ * occurrence "fonctionnelle" (le driver n'a pas toujours assez de contexte pour deduire ce type), ce qui fait
+ * echouer la requete avec {@code function lower(bytea) does not exist}. Hibernate ne retraduit une forme SQL
+ * donnee qu'une seule fois (plan mis en cache) : tant que l'{@code ORDER BY} restait fixe, un premier appel
+ * "chanceux" (avec un filtre non vide) suffisait a figer le bon typage pour tous les appels suivants de la vie
+ * du processus ; l'introduction du tri (plusieurs {@code ORDER BY} possibles, donc plusieurs formes SQL) a
+ * rendu ce hasard inoperant au premier appel "tous filtres vides" suivant un redemarrage. Chaque occurrence
+ * fonctionnelle de {@code search}, {@code dateFilter}, {@code amountFilter} et {@code categoryFilter} est donc
+ * explicitement castee ({@code CAST(:param AS string)}), pour ne plus jamais dependre de cette inference.
  */
 @Repository
 public interface BankTransactionRepository extends JpaRepository<BankTransactionEntity, String> {
@@ -37,22 +49,25 @@ public interface BankTransactionRepository extends JpaRepository<BankTransaction
             WHERE (:categorized IS NULL
                    OR (:categorized = true AND t.categoryId IS NOT NULL)
                    OR (:categorized = false AND t.categoryId IS NULL))
-              AND (:search IS NULL OR LOWER(t.label) LIKE LOWER(CONCAT('%', :search, '%')))
+              AND (:search IS NULL
+                   OR LOWER(t.label) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
               AND (:dateFilter IS NULL
                    OR LOWER(CONCAT(SUBSTRING(t.transactionDate, 9, 2), '/',
                                    SUBSTRING(t.transactionDate, 6, 2), '/',
                                    SUBSTRING(t.transactionDate, 1, 4)))
-                      LIKE LOWER(CONCAT('%', :dateFilter, '%')))
-              AND (:amountFilter IS NULL OR CAST(t.amount AS string) LIKE CONCAT('%', :amountFilter, '%'))
+                      LIKE LOWER(CONCAT('%', CAST(:dateFilter AS string), '%')))
+              AND (:amountFilter IS NULL
+                   OR CAST(t.amount AS string) LIKE CONCAT('%', CAST(:amountFilter AS string), '%'))
               AND (:categoryFilter IS NULL
-                   OR (:categoryFilter = '__none__' AND t.categoryId IS NULL
+                   OR (CAST(:categoryFilter AS string) = '__none__' AND t.categoryId IS NULL
                        AND NOT EXISTS (SELECT 1 FROM BankTransactionSplitEntity s WHERE s.transactionId = t.id))
-                   OR (:categoryFilter = '__split__'
+                   OR (CAST(:categoryFilter AS string) = '__split__'
                        AND EXISTS (SELECT 1 FROM BankTransactionSplitEntity s WHERE s.transactionId = t.id))
-                   OR (:categoryFilter NOT IN ('__none__', '__split__')
-                       AND (t.categoryId = :categoryFilter
+                   OR (CAST(:categoryFilter AS string) NOT IN ('__none__', '__split__')
+                       AND (t.categoryId = CAST(:categoryFilter AS string)
                             OR EXISTS (SELECT 1 FROM BankTransactionSplitEntity s
-                                       WHERE s.transactionId = t.id AND s.categoryId = :categoryFilter))))
+                                       WHERE s.transactionId = t.id
+                                             AND s.categoryId = CAST(:categoryFilter AS string)))))
             """)
     Page<BankTransactionEntity> search(@Param("categorized") Boolean categorized,
                                         @Param("search") String search,
