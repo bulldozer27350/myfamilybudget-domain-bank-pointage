@@ -18,6 +18,8 @@
     }
   ],
   "commits_since_last_tag": [
+    "docs(release-note): consolider les sections en une seule 1.0.0",
+    "chore: met a jour version-suggestion.json (REL-050) [skip ci]",
     "fix(ci): accorder les droits d'ecriture au job build pour le push sur main",
     "fix(ci): committer CHANGELOG.md et version-suggestion.json des leur premiere generation",
     "fix(bank-pointage): corriger l'erreur `function lower(bytea) does not exist` sur base PgSQL",
