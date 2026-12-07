@@ -1,9 +1,9 @@
 {
   "repo": "Banque/Pointage",
-  "last_tag": "v0.1.0",
+  "last_tag": "v1.0.0",
   "suggestion": "minor",
   "source": "japicmp",
-  "commit_based_guess": "major",
+  "commit_based_guess": "patch",
   "mismatch": true,
   "modules": [
     {
@@ -17,27 +17,5 @@
       "verdict": "minor"
     }
   ],
-  "commits_since_last_tag": [
-    "docs(release-note): consolider les sections en une seule 1.0.0",
-    "chore: met a jour version-suggestion.json (REL-050) [skip ci]",
-    "fix(ci): accorder les droits d'ecriture au job build pour le push sur main",
-    "fix(ci): committer CHANGELOG.md et version-suggestion.json des leur premiere generation",
-    "fix(bank-pointage): corriger l'erreur `function lower(bytea) does not exist` sur base PgSQL",
-    "fix(bank-pointage)!: trier les transactions côté serveur, avant la pagination",
-    "feat(bank-pointage): filtrer les transactions par date, montant et catégorie avant pagination",
-    "fix(bank-pointage)!: appliquer la recherche de libellé avant la pagination des transactions",
-    "feat(bank-pointage): ajouter l'origine d'une operation en attente (PROV-15)",
-    "fix(build): set updatePomFile=true for proper CI-friendly POM installation in m2",
-    "feat(bank-pointage): support dueMonths, provision statuses and persistence (PROV-03, PROV-04)",
-    "ci: calcule et publie la suggestion de version a chaque merge sur main (REL-050)",
-    "build: active le rapport XML japicmp necessaire a la suggestion (REL-050)",
-    "build: ajoute le script de suggestion de version (REL-050)",
-    "ci: genere et publie CHANGELOG.md a chaque release (REL-040)",
-    "build: ajoute la configuration git-cliff (REL-040)",
-    "ci: active japicmp (comparaison API binaire a la derniere version publiee, REL-030)",
-    "ci: valide les messages de commit sur les pull requests (REL-020)",
-    "docs: documente la convention Conventional Commits (REL-020)",
-    "Factoriser le numéro de version du dépôt",
-    "Reprise du developpement en continu : 0.1.1-SNAPSHOT"
-  ]
+  "commits_since_last_tag": []
 }
