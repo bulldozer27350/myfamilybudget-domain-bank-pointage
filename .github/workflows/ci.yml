@@ -36,6 +36,8 @@ jobs:
   build:
     name: Build & Test Silo Banque/Pointage
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout des sources
         uses: actions/checkout@v4
