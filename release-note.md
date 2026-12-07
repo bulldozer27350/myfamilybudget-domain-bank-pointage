@@ -4,55 +4,19 @@ Toutes les versions publiées de ce dépôt respectent la spécification [SemVer
 
 ---
 
-## [0.1.2-SNAPSHOT] - 2026-11-29
+## [1.0.0-SNAPSHOT] - En cours
 
 ### Type de release
-**MINEUR** (Origine d'une opération en attente - PROV-15)
+Amélioration de fiabilité
 
 ### Résumé
-Ajout du champ `origin` sur `PendingOperationModel` (chaîne, défaut `"manual"`) : marque les
-opérations créées automatiquement à partir d'une charge périodique certaine du silo Trésorerie
-(`origin = "treasury-import"`, PROV-19), distinctes des opérations saisies manuellement ou
-détectées par import bancaire (`"manual"`). Prépare l'import des prévisions dans les opérations
-en cours (`29-backlog-import-previsions-operations-en-cours.md`, dépôt `MyFamilyBudget`).
+La recherche, le tri et les filtres (date, montant, catégorie) de l'écran d'import bancaire
+portent désormais sur l'ensemble des transactions, et non plus seulement sur la page déjà
+affichée. Les opérations en attente indiquent aussi si elles ont été saisies à la main ou
+importées automatiquement depuis une charge périodique.
 
-### Changements par composant
-- **`bank-pointage-api`** : `PendingOperationModel` (record imbriqué de `BankImportModel`) étendu
-  avec `origin` (défaut `"manual"` si `null`/vide). Les deux constructeurs rétro-compatibles
-  existants (12 et 13 arguments) et le précédent constructeur canonique (14 arguments, désormais
-  une surcharge) valent tous `origin = "manual"`.
-- **`bank-pointage-core`** : colonne `origin` (`VARCHAR(32) NOT NULL DEFAULT 'manual'`) ajoutée à
-  `BankPendingOperationEntity` et migration Liquibase `prov-15-bank-pending-operation-origin` ;
-  mapping dans `BankRelationalMapper` ; dans `DefaultBankImportCalculationService`, les quatre
-  points de reconstruction d'un `PendingOperationModel` existant (règles de catégorisation
-  automatique, rapprochement par référence, rapprochement par montant/date, fusion manuel/bancaire)
-  corrigés pour propager `origin` (et, pour la catégorisation automatique et la fusion, également
-  `budgetLineId`, qui aurait sinon été silencieusement réinitialisé au passage par un constructeur
-  rétro-compatible — même défaut que celui corrigé en PROV-12 côté Trésorerie).
-- Tests `DefaultBankImportCalculationServiceTest` complétés (défauts rétro-compatibles,
-  préservation de `origin`/`budgetLineId` à travers la catégorisation, le rapprochement automatique
-  et la fusion manuel/bancaire).
-
-### Rétro-compatibilité & Compatibilité binaire
-Rétro-compatible : compatibilité ascendante préservée (nouveau composant de record, constructeurs
-existants conservés).
-
----
-
-## [0.1.1-SNAPSHOT] - 2026-11-28
-
-### Type de release
-**MINEUR** (Support du provisionnement des charges périodiques - PROV-03 & PROV-04)
-
-### Résumé
-Ajout du support des mois d'échéance réelles (`dueMonths`) sur `BudgetLineProjection` et `PointageInput`, nouveaux statuts de pointage pour les mois hors échéance (`to_provision` et `provisioned`), calcul de l'attendu (montant par échéance ou 0), table et entité Liquibase `bank_line_provision`, et port `BankProvisionStore`.
-
-### Changements par composant
-- **`bank-pointage-api`** : `BudgetLineProjection` étendu avec `dueMonths` et méthodes dérivées (`amountPerOccurrence`, `isPeriodic`, `isDueInMonth`) ; `PointageInput` étendu avec `provisionedLineIds` ; nouveau port `BankProvisionStore`.
-- **`bank-pointage-core`** : `DefaultPointageCalculationService` mis à jour pour détecter les mois d'échéance et hors échéance, attribuer les statuts `to_provision`/`provisioned` et recalculer l'attendu ; table `bank_line_provision` ajoutée via Liquibase (`prov-04-bank-line-provision`) ; `JpaBankProvisionStore` implémenté avec `BankLineProvisionEntity` et `BankLineProvisionRepository`.
-
-### Rétro-compatibilité & Compatibilité binaire
-Rétro-compatible : tous les constructeurs et méthodes antérieurs sont préservés ; vérifié avec succès par japicmp.
+### Compatibilité
+Disponible dans MyFamilyBudget à partir de la version 0.2.0.
 
 ---
 
