@@ -4,7 +4,7 @@ Toutes les versions publiées de ce dépôt respectent la spécification [SemVer
 
 ---
 
-## [1.0.0-SNAPSHOT] - En cours
+## [1.0.0] - 2026-12-07
 
 ### Type de release
 Amélioration de fiabilité

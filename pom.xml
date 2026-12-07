@@ -25,7 +25,7 @@
             <build>/<plugins>) résout `${revision}` dans le pom publié (GitHub Packages) sans jamais modifier
             le pom.xml source (flattenMode=resolveCiFriendliesOnly, updatePomFile=false).
         -->
-        <revision>0.1.1-SNAPSHOT</revision>
+        <revision>1.0.0</revision>
 
         <java.version>21</java.version>
         <maven.compiler.release>21</maven.compiler.release>
