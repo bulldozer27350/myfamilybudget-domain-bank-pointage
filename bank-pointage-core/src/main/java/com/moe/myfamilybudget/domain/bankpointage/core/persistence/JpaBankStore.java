@@ -212,7 +212,10 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
      * voir le javadoc de la classe. La ligne {@code bank_matching} du mois n'est creee que si elle n'existe
      * pas deja (elle n'est jamais supprimee ici, contrairement a {@link #rewrite} : {@link BankMatchingEntity}
      * est un {@link org.springframework.data.domain.Persistable} toujours "nouveau", une reinsertion sur une
-     * ligne deja presente violerait sa cle primaire).
+     * ligne deja presente violerait sa cle primaire) -- et son insertion est immediatement flushee : sans cle
+     * generee par la base (contrairement a {@link BankMatchingLinkEntity}, {@code IDENTITY}), Hibernate ne
+     * l'ecrit pas forcement avant les {@code bank_matching_link} qui la referencent (contrainte
+     * {@code bank_matching_link_month_fkey}), d'ou une violation de cle etrangere sans ce flush explicite.
      */
     @Override
     public void replaceMatchingForMonth(String monthISO, List<BankImportModel.MatchingLinkModel> links) {
@@ -223,7 +226,7 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
             matchingLinkRepository.deleteAllInBatch(existingLinks);
         }
         if (matchingRepository.findById(monthISO).isEmpty()) {
-            matchingRepository.save(new BankMatchingEntity(monthISO));
+            matchingRepository.saveAndFlush(new BankMatchingEntity(monthISO));
         }
         List<BankMatchingLinkTxEntity> allLinkTxRows = new ArrayList<>();
         for (BankImportModel.MatchingLinkModel link : links == null ? List.<BankImportModel.MatchingLinkModel>of()

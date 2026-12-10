@@ -88,7 +88,7 @@ class JpaBankStoreMatchingReplaceTest {
 
         store.replaceMatchingForMonth("2026-03", List.of());
 
-        verify(matchingRepository).save(any(BankMatchingEntity.class));
+        verify(matchingRepository).saveAndFlush(any(BankMatchingEntity.class));
     }
 
     @Test
@@ -99,7 +99,7 @@ class JpaBankStoreMatchingReplaceTest {
 
         store.replaceMatchingForMonth("2026-03", List.of());
 
-        verify(matchingRepository, never()).save(any(BankMatchingEntity.class));
+        verify(matchingRepository, never()).saveAndFlush(any(BankMatchingEntity.class));
     }
 
     @Test
