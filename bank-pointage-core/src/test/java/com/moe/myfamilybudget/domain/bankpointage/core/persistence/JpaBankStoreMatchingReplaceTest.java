@@ -60,6 +60,11 @@ class JpaBankStoreMatchingReplaceTest {
         store = new JpaBankStore(columnMappingRepository, categoryRepository, ruleRepository, transactionRepository,
                 transactionSplitRepository, pendingOperationRepository, pendingOperationSplitRepository,
                 matchingRepository, matchingLinkRepository, matchingLinkTxRepository, eventPublisher);
+        // Sans ce stub, matchingLinkRepository.save(...) renvoie null par defaut (Mockito) : JpaBankStore
+        // appelle aussitot getId() sur ce retour pour creer les lignes bank_matching_link_tx, d'ou une NPE des
+        // qu'un test sauvegarde reellement un lien (identifiant genere en base, simule ici par un simple echo).
+        when(matchingLinkRepository.save(any(BankMatchingLinkEntity.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     @Test
@@ -103,8 +108,6 @@ class JpaBankStoreMatchingReplaceTest {
         BankMatchingLinkEntity existing = new BankMatchingLinkEntity("2026-03", "ancienne-ligne");
         when(matchingLinkRepository.findByMonth("2026-03")).thenReturn(List.of(existing));
         when(matchingRepository.findById("2026-03")).thenReturn(Optional.of(new BankMatchingEntity("2026-03")));
-        when(matchingLinkRepository.save(any(BankMatchingLinkEntity.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
 
         store.replaceMatchingForMonth("2026-03",
                 List.of(new BankImportModel.MatchingLinkModel("nouvelle-ligne", List.of("tx-9"))));
