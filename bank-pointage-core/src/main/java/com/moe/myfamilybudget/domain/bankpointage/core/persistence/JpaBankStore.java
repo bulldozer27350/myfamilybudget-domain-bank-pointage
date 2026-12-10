@@ -57,6 +57,13 @@ import com.moe.myfamilybudget.domain.bankpointage.port.BankWriter;
  * (qui reste un chargement complet) par une lecture paginee et filtree par etat de categorisation, pour
  * l'ecran de categorisation : seule la page demandee est chargee en memoire (serveur comme navigateur),
  * via l'index {@code bank_transaction_category_id_idx} (changeSet {@code bank-reloc-core-4}).
+ *
+ * <p><strong>perf-pointage-01</strong> : {@link #replaceMatchingForMonth} deroge a la regle de remplacement
+ * complet ci-dessus. Un pointage (association transaction <-> ligne de budget) ne modifie qu'un seul mois ;
+ * passer par {@link #updateBankImport} pour cela recrit a chaque fois les 10 tables du silo, avec un cout
+ * proportionnel a tout l'historique bancaire importe plutot qu'a la modification reelle. Cette methode ne
+ * supprime/reinsere que les 3 tables de rapprochement ({@code bank_matching}, {@code bank_matching_link},
+ * {@code bank_matching_link_tx}) du seul mois concerne.
  */
 @Component
 public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter, BankTransactionPageReader {
@@ -196,6 +203,39 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
         }
         rewrite(bankImport);
         publishMutated("updateBankImport");
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>perf-pointage-01 : ne touche qu'aux 3 tables de rapprochement, et seulement pour {@code monthISO} —
+     * voir le javadoc de la classe. La ligne {@code bank_matching} du mois n'est creee que si elle n'existe
+     * pas deja (elle n'est jamais supprimee ici, contrairement a {@link #rewrite} : {@link BankMatchingEntity}
+     * est un {@link org.springframework.data.domain.Persistable} toujours "nouveau", une reinsertion sur une
+     * ligne deja presente violerait sa cle primaire).
+     */
+    @Override
+    public void replaceMatchingForMonth(String monthISO, List<BankImportModel.MatchingLinkModel> links) {
+        List<BankMatchingLinkEntity> existingLinks = matchingLinkRepository.findByMonth(monthISO);
+        if (!existingLinks.isEmpty()) {
+            matchingLinkTxRepository.deleteByMatchingLinkIdIn(
+                    existingLinks.stream().map(BankMatchingLinkEntity::getId).toList());
+            matchingLinkRepository.deleteAllInBatch(existingLinks);
+        }
+        if (matchingRepository.findById(monthISO).isEmpty()) {
+            matchingRepository.save(new BankMatchingEntity(monthISO));
+        }
+        List<BankMatchingLinkTxEntity> allLinkTxRows = new ArrayList<>();
+        for (BankImportModel.MatchingLinkModel link : links == null ? List.<BankImportModel.MatchingLinkModel>of()
+                : links) {
+            BankMatchingLinkEntity savedLink = matchingLinkRepository
+                    .save(new BankMatchingLinkEntity(monthISO, link.budgetLineId()));
+            for (String txId : link.txIds()) {
+                allLinkTxRows.add(new BankMatchingLinkTxEntity(savedLink.getId(), txId));
+            }
+        }
+        matchingLinkTxRepository.saveAll(allLinkTxRows);
+        publishMutated("replaceMatchingForMonth");
     }
 
     /** Import de l'import bancaire ({@code null} accepte : tables vides). */

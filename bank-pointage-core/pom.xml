@@ -61,6 +61,14 @@
             <artifactId>assertj-core</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- perf-pointage-01 : JpaBankStoreMatchingReplaceTest verifie, sans contexte Spring ni base reelle,
+             que replaceMatchingForMonth ne sollicite que les 3 repositories de rapprochement. Version geree
+             par spring-boot-dependencies (importe via myfamilybudget-bom, cf. pom racine). -->
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
