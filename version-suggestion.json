@@ -18,6 +18,8 @@
     }
   ],
   "commits_since_last_tag": [
+    "fix(bank-pointage): flusher la ligne bank_matching avant d'inserer ses liens",
+    "chore: met a jour version-suggestion.json (REL-050) [skip ci]",
     "Reprise du developpement : 1.0.1-SNAPSHOT",
     "chore: met a jour version-suggestion.json (REL-050) [skip ci]",
     "fix(bank-pointage): stub Mockito manquant dans JpaBankStoreMatchingReplaceTest",
