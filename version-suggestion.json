@@ -18,6 +18,8 @@
     }
   ],
   "commits_since_last_tag": [
+    "Reprise du developpement : 1.0.1-SNAPSHOT",
+    "chore: met a jour version-suggestion.json (REL-050) [skip ci]",
     "fix(bank-pointage): stub Mockito manquant dans JpaBankStoreMatchingReplaceTest",
     "perf(bank-pointage): ecrire uniquement le mois modifie lors d'un pointage",
     "docs: met a jour CHANGELOG.md (v1.0.0) [skip ci]",
