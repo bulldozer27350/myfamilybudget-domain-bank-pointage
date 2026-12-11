@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.springframework.context.ApplicationEventPublisher;
 
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportModel;
@@ -15,6 +16,7 @@ import com.moe.myfamilybudget.domain.bankpointage.model.BankImportMutatedEvent;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -112,8 +114,10 @@ class JpaBankStoreMatchingReplaceTest {
         store.replaceMatchingForMonth("2026-03",
                 List.of(new BankImportModel.MatchingLinkModel("nouvelle-ligne", List.of("tx-9"))));
 
-        verify(matchingLinkTxRepository).deleteByMatchingLinkIdIn(anyList());
-        verify(matchingLinkRepository).deleteAllInBatch(List.of(existing));
+        InOrder deleteOrder = inOrder(matchingLinkTxRepository, matchingLinkRepository);
+        deleteOrder.verify(matchingLinkTxRepository).deleteByMatchingLinkIdIn(anyList());
+        deleteOrder.verify(matchingLinkTxRepository).flush();
+        deleteOrder.verify(matchingLinkRepository).deleteAllInBatch(List.of(existing));
         ArgumentCaptor<BankMatchingLinkEntity> savedLink = ArgumentCaptor.forClass(BankMatchingLinkEntity.class);
         verify(matchingLinkRepository).save(savedLink.capture());
         assertThat(savedLink.getValue().getMonth()).isEqualTo("2026-03");

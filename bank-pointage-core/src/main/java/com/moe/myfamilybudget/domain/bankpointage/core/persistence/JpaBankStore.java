@@ -216,6 +216,12 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
      * generee par la base (contrairement a {@link BankMatchingLinkEntity}, {@code IDENTITY}), Hibernate ne
      * l'ecrit pas forcement avant les {@code bank_matching_link} qui la referencent (contrainte
      * {@code bank_matching_link_month_fkey}), d'ou une violation de cle etrangere sans ce flush explicite.
+     * Meme precaution, sens inverse, pour la suppression : {@code deleteByMatchingLinkIdIn} est une methode
+     * derivee Spring Data (select puis {@code entityManager.remove(...)} par entite), pas un DELETE en masse
+     * immediat comme {@link org.springframework.data.jpa.repository.JpaRepository#deleteAllInBatch(Iterable)} ;
+     * sans flush explicite entre les deux, le DELETE en masse qui suit sur {@code bank_matching_link} s'execute
+     * alors que ses {@code bank_matching_link_tx} ne sont pas encore physiquement supprimees, ce qui viole la
+     * contrainte {@code bank_matching_link_tx_link_fkey}.
      */
     @Override
     public void replaceMatchingForMonth(String monthISO, List<BankImportModel.MatchingLinkModel> links) {
@@ -223,6 +229,7 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
         if (!existingLinks.isEmpty()) {
             matchingLinkTxRepository.deleteByMatchingLinkIdIn(
                     existingLinks.stream().map(BankMatchingLinkEntity::getId).toList());
+            matchingLinkTxRepository.flush();
             matchingLinkRepository.deleteAllInBatch(existingLinks);
         }
         if (matchingRepository.findById(monthISO).isEmpty()) {
