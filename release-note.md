@@ -4,6 +4,28 @@ Toutes les versions publiées de ce dépôt respectent la spécification [SemVer
 
 ---
 
+## [2.0.0-SNAPSHOT] - En cours
+
+### Type de release
+**Majeure** (rupture d'API assumée sur `bank-pointage-api`)
+
+### Résumé
+Évolution du contrat de lecture paginée `BankTransactionPageReader` pour porter les filtres et le tri côté serveur, accompagnée de l'intégration complète Enable Banking (reconfiguration à chaud, réglages de synchronisation automatique et détection de l'expiration du consentement DSP2 à 90 jours).
+
+### Changements par composant
+- **`bank-pointage-api`** :
+  - `BankTransactionPageReader.findTransactions(...)` accepte désormais les paramètres de filtrage/tri (`search`, `dateFilter`, `amountFilter`, `categoryFilter`, `sortBy`, `sortDir`).
+  - Ajout de `EnableBankingSyncSettingsService`, `EnableBankingSyncSettings`, `EnableBankingSyncSettingsStore` et `EnableBankingConsentExpiredException` (EB-07, EB-08).
+- **`bank-pointage-core`** :
+  - `EnableBankingConfig.reconfigure(...)` thread-safe pour la reconfiguration à chaud sans redémarrage (EB-06).
+  - Persistance JPA `enable_banking_sync_settings` (+ changelog Liquibase `eb-07-enable-banking-sync-settings`) et `DefaultEnableBankingSyncSettingsService` (EB-07).
+  - Détection explicite des réponses d'expiration/révocation de consentement dans `EnableBankingClient` (EB-08).
+
+### Rétro-compatibilité & Compatibilité binaire
+**Rupture de compatibilité binaire (`major`)** : la méthode `BankTransactionPageReader.findTransactions(Boolean, int, int)` a été remplacée par `findTransactions(Boolean, String, String, String, String, String, String, int, int)`. Conformément à SemVer 2.0.0, le silo passe en version majeure `2.0.0`.
+
+---
+
 ## [1.0.0] - 2026-12-07
 
 ### Type de release
