@@ -6,6 +6,61 @@ messages de commit ([Conventional Commits](https://www.conventionalcommits.org/f
 voir `CONTRIBUTING.md`). Pour le résumé rédigé à la main par version
 (type de release, rétro-compatibilité), voir `release-note.md`.
 
+## [2.0.0] - 2026-12-13
+
+### Ajouté
+
+- Add hot reconfiguration, sync settings and consent expiration detection (EB-06 to EB-08) (3d39ca7)
+
+
+### Autres
+
+- Reprise du developpement : 1.0.1-SNAPSHOT (2bd9b25)
+
+- Release 2.0.0 (4ca766c)
+
+
+### Build
+
+- **[Changement non rétrocompatible]** Bump major version to 2.0.0-SNAPSHOT for BankTransactionPageReader API break (1bae2fc)
+
+
+### Corrigé
+
+- Stub Mockito manquant dans JpaBankStoreMatchingReplaceTest (1007ee5)
+
+- Flusher la ligne bank_matching avant d'inserer ses liens (fece24f)
+
+- Flusher la suppression des bank_matching_link_tx avant celle de leurs liens (7222e79)
+
+
+### Divers
+
+- Met a jour version-suggestion.json (REL-050) [skip ci] (c11e147)
+
+- Met a jour version-suggestion.json (REL-050) [skip ci] (b6053a3)
+
+- Met a jour version-suggestion.json (REL-050) [skip ci] (9a95c7d)
+
+- Met a jour version-suggestion.json (REL-050) [skip ci] (042e74f)
+
+- Met a jour version-suggestion.json (REL-050) [skip ci] (d2b9f6c)
+
+- Met a jour version-suggestion.json (REL-050) [skip ci] (1acc354)
+
+- Met a jour version-suggestion.json (REL-050) [skip ci] (5346012)
+
+
+### Documentation
+
+- Met a jour CHANGELOG.md (v1.0.0) [skip ci] (7ac65ae)
+
+
+### Performance
+
+- Ecrire uniquement le mois modifie lors d'un pointage (c33dba5)
+
+
 ## [1.0.0] - 2026-12-07
 
 ### Ajouté
