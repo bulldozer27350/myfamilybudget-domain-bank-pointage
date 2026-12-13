@@ -1,5 +1,6 @@
 package com.moe.myfamilybudget.domain.bankpointage.core.enablebanking;
 
+import com.moe.myfamilybudget.domain.bankpointage.model.EnableBankingConsentExpiredException;
 import com.moe.myfamilybudget.domain.bankpointage.model.EnableBankingException;
 import java.io.IOException;
 import java.net.URI;
@@ -93,6 +94,11 @@ public class EnableBankingClient {
         }
 
         if (response.statusCode() != 200) {
+            if (isConsentExpiredResponse(response.statusCode(), response.body())) {
+                throw new EnableBankingConsentExpiredException(
+                        "Le consentement bancaire Enable Banking (90 jours) a expiré ou n'est plus valide (HTTP "
+                                + response.statusCode() + "). Reconnectez votre banque dans les réglages.");
+            }
             throw new EnableBankingException(
                     "Enable Banking a répondu HTTP " + response.statusCode()
                             + " (le consentement DSP2 a peut-être expiré).");
@@ -103,6 +109,20 @@ public class EnableBankingClient {
         } catch (IOException e) {
             throw new EnableBankingException("Réponse Enable Banking illisible : " + e.getMessage(), e);
         }
+    }
+
+    static boolean isConsentExpiredResponse(int statusCode, String body) {
+        if (statusCode == 401 || statusCode == 403) {
+            return true;
+        }
+        if (statusCode == 404 && body != null) {
+            String upper = body.toUpperCase();
+            return upper.contains("ACCOUNT_DOES_NOT_EXIST")
+                    || upper.contains("CONSENT_EXPIRED")
+                    || upper.contains("SESSION_EXPIRED")
+                    || upper.contains("EXPIRED");
+        }
+        return false;
     }
 
     private static List<JsonNode> toList(JsonNode arrayNode) {

@@ -281,4 +281,26 @@
         </addColumn>
     </changeSet>
 
+    <!--
+        EB-07 / EB-08 : reglages de synchronisation automatique Enable Banking (au lancement,
+        periodique + intervalle en heures) et echeance du consentement DSP2 (90 jours).
+    -->
+    <changeSet author="EB-07" id="eb-07-enable-banking-sync-settings">
+        <createTable tableName="enable_banking_sync_settings">
+            <column name="id" type="BIGINT">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="enable_banking_sync_settings_pkey"/>
+            </column>
+            <column name="sync_on_startup" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="periodic_sync_enabled" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+            <column name="periodic_sync_interval_hours" type="INT" defaultValueNumeric="6">
+                <constraints nullable="false"/>
+            </column>
+            <column name="consent_expires_at" type="TIMESTAMP WITH TIME ZONE"/>
+        </createTable>
+    </changeSet>
+
 </databaseChangeLog>
