@@ -68,11 +68,13 @@ public interface BankTransactionRepository extends JpaRepository<BankTransaction
                             OR EXISTS (SELECT 1 FROM BankTransactionSplitEntity s
                                        WHERE s.transactionId = t.id
                                              AND s.categoryId = CAST(:categoryFilter AS string)))))
+              AND (:accountId IS NULL OR t.accountId = CAST(:accountId AS string))
             """)
     Page<BankTransactionEntity> search(@Param("categorized") Boolean categorized,
                                         @Param("search") String search,
                                         @Param("dateFilter") String dateFilter,
                                         @Param("amountFilter") String amountFilter,
                                         @Param("categoryFilter") String categoryFilter,
+                                        @Param("accountId") String accountId,
                                         Pageable pageable);
 }

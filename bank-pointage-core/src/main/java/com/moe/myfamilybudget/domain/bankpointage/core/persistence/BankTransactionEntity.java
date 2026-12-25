@@ -41,6 +41,18 @@ public class BankTransactionEntity implements Persistable<String> {
     @Column(name = "category_id")
     private String categoryId;
 
+    /**
+     * CPT-02/CPT-04B (back/doc/architecture/35-backlog-comptes-courants-multiples.md, dépôt
+     * MyFamilyBudget). Volontairement absent de {@code BankImportModel.BankTransactionModel} et donc
+     * de {@link BankRelationalMapper#toTransactionEntities}, qui ne le connaît pas : le modèle
+     * complet (chargé/réécrit par {@link JpaBankStore#getBankImport()}/{@code updateBankImport}) ne
+     * porte pas encore le compte. {@link JpaBankStore#rewrite} préserve explicitement cette colonne à
+     * travers chaque réécriture complète, via ce setter, pour ne pas la perdre au premier
+     * enregistrement venu (catégorisation, règle...) après le backfill de CPT-02.
+     */
+    @Column(name = "account_id")
+    private String accountId;
+
     public BankTransactionEntity() {
     }
 
@@ -82,5 +94,13 @@ public class BankTransactionEntity implements Persistable<String> {
 
     public String getCategoryId() {
         return categoryId;
+    }
+
+    public String getAccountId() {
+        return accountId;
+    }
+
+    public void setAccountId(String accountId) {
+        this.accountId = accountId;
     }
 }

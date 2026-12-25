@@ -57,6 +57,10 @@ public class BankPendingOperationEntity implements Persistable<String> {
     @Column(name = "origin", nullable = false)
     private String origin = "manual";
 
+    /** CPT-02/CPT-04B : même remarque que {@link BankTransactionEntity#getAccountId()}. */
+    @Column(name = "account_id")
+    private String accountId;
+
     public BankPendingOperationEntity() {
     }
 
@@ -147,5 +151,13 @@ public class BankPendingOperationEntity implements Persistable<String> {
 
     public String getOrigin() {
         return origin;
+    }
+
+    public String getAccountId() {
+        return accountId;
+    }
+
+    public void setAccountId(String accountId) {
+        this.accountId = accountId;
     }
 }

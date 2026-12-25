@@ -154,7 +154,8 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
      */
     @Override
     public BankTransactionPage findTransactions(Boolean categorized, String search, String dateFilter,
-            String amountFilter, String categoryFilter, String sortBy, String sortDir, int page, int size) {
+            String amountFilter, String categoryFilter, String sortBy, String sortDir, int page, int size,
+            String accountId) {
         Pageable pageable = PageRequest.of(page, size, resolveSort(sortBy, sortDir));
         String normalizedSearch = (search == null || search.isBlank()) ? null : search.trim();
         String normalizedDateFilter = (dateFilter == null || dateFilter.isBlank()) ? null : dateFilter.trim();
@@ -164,8 +165,10 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
         String normalizedCategoryFilter = (categoryFilter == null || categoryFilter.isBlank())
                 ? null
                 : categoryFilter.trim();
+        String normalizedAccountId = (accountId == null || accountId.isBlank()) ? null : accountId.trim();
         Page<BankTransactionEntity> entityPage = transactionRepository.search(categorized, normalizedSearch,
-                normalizedDateFilter, normalizedAmountFilter, normalizedCategoryFilter, pageable);
+                normalizedDateFilter, normalizedAmountFilter, normalizedCategoryFilter, normalizedAccountId,
+                pageable);
 
         List<String> transactionIds = entityPage.getContent().stream().map(BankTransactionEntity::getId).toList();
         Map<String, List<BankTransactionSplitEntity>> splitsByTransactionId = transactionSplitRepository
@@ -263,7 +266,22 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
     }
 
     /** Remplace le contenu des tables par {@code bankImport} ({@code null} : tables vides). */
+    /**
+     * CPT-02/CPT-04B : {@code account_id} (sur {@code bank_transaction} et
+     * {@code bank_pending_operation}) n'existe pas dans {@link BankImportModel}, donc pas davantage
+     * dans {@link BankRelationalMapper#toTransactionEntities}/{@code toPendingOperationEntities} : une
+     * réécriture complète sans précaution perdrait silencieusement cette colonne au premier
+     * enregistrement venu (catégorisation d'une transaction, ajout d'une règle...) après le backfill
+     * de CPT-02. {@code account_id} est donc explicitement relevé avant la suppression des lignes,
+     * puis réappliqué après la réinsertion, pour les identifiants qui existaient déjà.
+     */
     private void rewrite(BankImportModel bankImport) {
+        Map<String, String> existingTransactionAccountIds = transactionRepository.findAll().stream()
+                .filter(e -> e.getAccountId() != null)
+                .collect(Collectors.toMap(BankTransactionEntity::getId, BankTransactionEntity::getAccountId));
+        Map<String, String> existingPendingOperationAccountIds = pendingOperationRepository.findAll().stream()
+                .filter(e -> e.getAccountId() != null)
+                .collect(Collectors.toMap(BankPendingOperationEntity::getId, BankPendingOperationEntity::getAccountId));
         deleteAllRows();
         if (entityManager != null && TransactionSynchronizationManager.isActualTransactionActive()) {
             entityManager.flush();
@@ -272,7 +290,7 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
         if (bankImport == null) {
             return;
         }
-        insertAllRows(bankImport);
+        insertAllRows(bankImport, existingTransactionAccountIds, existingPendingOperationAccountIds);
         // Par prudence (comme l'ancien code, qui devait forcer l'ordre suppression/insertion) : garantit
         // que les insertions encore en attente (entites a identifiant assigne, non genere, que Hibernate
         // peut differer jusqu'au flush) sont bien ecrites avant de rendre la main a l'appelant.
@@ -298,15 +316,25 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
     }
 
     /** Ordre obligatoire : les tables parents avant leurs enfants (contrainte de cle etrangere). */
-    private void insertAllRows(BankImportModel bankImport) {
+    private void insertAllRows(BankImportModel bankImport, Map<String, String> existingTransactionAccountIds,
+            Map<String, String> existingPendingOperationAccountIds) {
         columnMappingRepository.save(BankRelationalMapper.toColumnMappingEntity(bankImport.columnMapping()));
         categoryRepository.saveAll(BankRelationalMapper.toCategoryEntities(bankImport.categories()));
         ruleRepository.saveAll(BankRelationalMapper.toRuleEntities(bankImport.rules()));
-        transactionRepository.saveAll(BankRelationalMapper.toTransactionEntities(bankImport.transactions()));
+        List<BankTransactionEntity> transactionEntities =
+                BankRelationalMapper.toTransactionEntities(bankImport.transactions());
+        if (!existingTransactionAccountIds.isEmpty()) {
+            transactionEntities.forEach(e -> e.setAccountId(existingTransactionAccountIds.get(e.getId())));
+        }
+        transactionRepository.saveAll(transactionEntities);
         transactionSplitRepository.saveAll(
                 BankRelationalMapper.toTransactionSplitEntities(bankImport.transactions()));
-        pendingOperationRepository.saveAll(
-                BankRelationalMapper.toPendingOperationEntities(bankImport.pendingOperations()));
+        List<BankPendingOperationEntity> pendingOperationEntities =
+                BankRelationalMapper.toPendingOperationEntities(bankImport.pendingOperations());
+        if (!existingPendingOperationAccountIds.isEmpty()) {
+            pendingOperationEntities.forEach(e -> e.setAccountId(existingPendingOperationAccountIds.get(e.getId())));
+        }
+        pendingOperationRepository.saveAll(pendingOperationEntities);
         pendingOperationSplitRepository.saveAll(
                 BankRelationalMapper.toPendingOperationSplitEntities(bankImport.pendingOperations()));
         matchingRepository.saveAll(BankRelationalMapper.toMatchingEntities(bankImport.matchings()));

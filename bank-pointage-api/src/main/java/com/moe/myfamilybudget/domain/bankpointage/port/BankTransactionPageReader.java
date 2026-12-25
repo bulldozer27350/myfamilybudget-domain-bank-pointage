@@ -42,7 +42,23 @@ public interface BankTransactionPageReader {
      *                      reconnu.
      * @param page          numéro de page, 0-based.
      * @param size          taille de page (nombre de transactions par page).
+     * @param accountId     filtre par compte courant (CPT-04B,
+     *                      back/doc/architecture/35-backlog-comptes-courants-multiples.md, dépôt
+     *                      MyFamilyBudget) ; {@code null} ou vide : toutes les transactions, quel que
+     *                      soit leur compte (y compris celles dont {@code account_id} est encore
+     *                      {@code NULL}, antérieures à CPT-02).
      */
     BankTransactionPage findTransactions(Boolean categorized, String search, String dateFilter, String amountFilter,
-            String categoryFilter, String sortBy, String sortDir, int page, int size);
+            String categoryFilter, String sortBy, String sortDir, int page, int size, String accountId);
+
+    /**
+     * Surcharge historique sans filtre de compte (CPT-04B), conservée pour que les appelants
+     * existants n'aient rien à changer : équivaut à {@code accountId = null}, c'est-à-dire aucun
+     * filtre par compte.
+     */
+    default BankTransactionPage findTransactions(Boolean categorized, String search, String dateFilter,
+            String amountFilter, String categoryFilter, String sortBy, String sortDir, int page, int size) {
+        return findTransactions(categorized, search, dateFilter, amountFilter, categoryFilter, sortBy, sortDir,
+                page, size, null);
+    }
 }
