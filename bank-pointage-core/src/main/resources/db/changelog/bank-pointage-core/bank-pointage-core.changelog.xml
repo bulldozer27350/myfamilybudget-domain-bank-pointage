@@ -303,4 +303,28 @@
         </createTable>
     </changeSet>
 
+    <!--
+        CPT-01 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, depot MyFamilyBudget,
+        branche feature/comptes-courants-multiples) : premiere etape du chantier de gestion de
+        plusieurs comptes courants. Table vide, additive, aucune colonne existante touchee, aucun code
+        applicatif ne la consomme a ce stade (pas d'entite JPA, pas de port AccountStore dans ce patch -
+        voir CPT-03). Statut a deux valeurs possibles, ACTIF ou CLOS (voir section 3.2 du document 35) ;
+        stocke en VARCHAR plutot qu'un type enumere SQL pour rester portable Postgres/H2, comme le reste
+        de ce changelog (cf. bank_pending_operation.status, bank_pending_operation.type). Identifiant en
+        VARCHAR(64), meme convention que bank_transaction.id et consorts (UUID tronque genere cote Java).
+    -->
+    <changeSet author="CPT-01" id="cpt-01-account">
+        <createTable tableName="account">
+            <column name="id" type="VARCHAR(64)">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="account_pkey"/>
+            </column>
+            <column name="label" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="VARCHAR(16)" defaultValue="ACTIF">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
 </databaseChangeLog>
