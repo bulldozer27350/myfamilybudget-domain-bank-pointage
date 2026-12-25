@@ -327,4 +327,61 @@
         </createTable>
     </changeSet>
 
+    <!--
+        CPT-02 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, depot MyFamilyBudget,
+        branche feature/comptes-courants-multiples) : rattachement des transactions et des operations
+        en attente existantes a un compte. account_id reste nullable (et non pas renseigne de force sur
+        toutes les lignes futures par une contrainte NOT NULL) : une installation neuve, sans aucune
+        transaction existante, n'a pas besoin qu'un compte "Compte principal" soit cree arbitrairement a
+        sa place - c'est a l'utilisateur de creer son premier compte depuis la vue Import (CPT-04/CPT-05).
+
+        bank_matching_link_tx (table de jointure vers bank_transaction via tx_id) n'est volontairement
+        pas concernee par cette colonne : account_id y serait une donnee derivee de
+        bank_transaction.account_id via tx_id, redondante et risquant de se desynchroniser silencieusement
+        le jour ou une transaction est deplacee vers un autre compte (CPT-10 : "Deplacer vers un autre
+        compte"). Le join sur bank_transaction suffit la ou cette information est necessaire.
+    -->
+    <changeSet author="CPT-02" id="cpt-02-account-id-columns">
+        <addColumn tableName="bank_transaction">
+            <column name="account_id" type="VARCHAR(64)">
+                <constraints nullable="true"
+                             foreignKeyName="bank_transaction_account_fkey"
+                             references="account(id)"/>
+            </column>
+        </addColumn>
+        <createIndex indexName="bank_transaction_account_id_idx" tableName="bank_transaction">
+            <column name="account_id"/>
+        </createIndex>
+        <addColumn tableName="bank_pending_operation">
+            <column name="account_id" type="VARCHAR(64)">
+                <constraints nullable="true"
+                             foreignKeyName="bank_pending_operation_account_fkey"
+                             references="account(id)"/>
+            </column>
+        </addColumn>
+        <createIndex indexName="bank_pending_operation_account_id_idx" tableName="bank_pending_operation">
+            <column name="account_id"/>
+        </createIndex>
+    </changeSet>
+
+    <!--
+        Backfill : cree le compte "Compte principal" (id fixe, pas d'UUID - coherent avec les autres
+        identifiants "singleton" de ce changelog, cf. enable_banking_sync_settings.id=1) uniquement s'il
+        existe deja au moins une transaction ou une operation en attente, puis y rattache toutes les
+        lignes existantes de ces deux tables dont account_id est encore NULL. Idempotent par construction
+        de Liquibase (changeSet execute une seule fois par base) ; la clause WHERE EXISTS evite en plus de
+        creer un compte "fantome" sur une installation neuve sans aucune donnee a migrer.
+    -->
+    <changeSet author="CPT-02" id="cpt-02-backfill-compte-principal">
+        <sql>
+            INSERT INTO account (id, label, status)
+            SELECT 'compte-principal', 'Compte principal', 'ACTIF'
+            WHERE EXISTS (SELECT 1 FROM bank_transaction)
+               OR EXISTS (SELECT 1 FROM bank_pending_operation);
+
+            UPDATE bank_transaction SET account_id = 'compte-principal' WHERE account_id IS NULL;
+            UPDATE bank_pending_operation SET account_id = 'compte-principal' WHERE account_id IS NULL;
+        </sql>
+    </changeSet>
+
 </databaseChangeLog>
