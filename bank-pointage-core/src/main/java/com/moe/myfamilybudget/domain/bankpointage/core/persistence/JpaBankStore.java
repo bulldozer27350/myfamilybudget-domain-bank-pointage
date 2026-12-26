@@ -362,6 +362,26 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
         matchingLinkTxRepository.saveAll(allLinkTxRows);
     }
 
+    /**
+     * CPT-07 : écriture ciblée (3 tables de rapprochement non concernées, contrairement à {@link #rewrite}) —
+     * ne charge et ne réenregistre que les transactions désignées, sans toucher aux autres tables du silo.
+     * Identifiants absents de {@code bank_transaction} (transaction déjà supprimée entre-temps) : ignorés
+     * silencieusement, comme {@link BankTransactionRepository#findAllById}.
+     */
+    @Override
+    public void assignAccountToTransactions(List<String> transactionIds, String accountId) {
+        if (transactionIds == null || transactionIds.isEmpty()) {
+            return;
+        }
+        List<BankTransactionEntity> entities = transactionRepository.findAllById(transactionIds);
+        if (entities.isEmpty()) {
+            return;
+        }
+        entities.forEach(e -> e.setAccountId(accountId));
+        transactionRepository.saveAll(entities);
+        publishMutated("assignAccountToTransactions");
+    }
+
     private static BankImportModel emptyImport() {
         return new BankImportModel(List.of(), List.of(), List.of());
     }

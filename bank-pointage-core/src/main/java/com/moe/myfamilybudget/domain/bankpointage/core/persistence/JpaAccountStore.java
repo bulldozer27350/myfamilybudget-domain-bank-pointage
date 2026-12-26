@@ -1,13 +1,14 @@
 package com.moe.myfamilybudget.domain.bankpointage.core.persistence;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.stereotype.Component;
 
 import com.moe.myfamilybudget.domain.bankpointage.model.Account;
 import com.moe.myfamilybudget.domain.bankpointage.port.AccountStore;
 
-/** Implémentation JPA de {@link AccountStore} (CPT-01 à CPT-03). */
+/** Implémentation JPA de {@link AccountStore} (CPT-01 à CPT-03, CPT-07). */
 @Component
 public class JpaAccountStore implements AccountStore {
 
@@ -20,6 +21,18 @@ public class JpaAccountStore implements AccountStore {
     @Override
     public List<Account> findAll() {
         return repository.findAll().stream().map(this::toModel).toList();
+    }
+
+    /**
+     * CPT-07 : surcharge la méthode par défaut de {@link AccountStore} pour ne charger qu'une seule
+     * ligne (validation du compte cible avant un import) plutôt que l'intégralité de la table.
+     */
+    @Override
+    public Optional<Account> findById(String id) {
+        if (id == null) {
+            return Optional.empty();
+        }
+        return repository.findById(id).map(this::toModel);
     }
 
     @Override

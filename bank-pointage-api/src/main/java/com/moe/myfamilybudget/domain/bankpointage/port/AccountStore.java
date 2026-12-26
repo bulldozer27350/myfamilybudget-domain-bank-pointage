@@ -1,6 +1,7 @@
 package com.moe.myfamilybudget.domain.bankpointage.port;
 
 import java.util.List;
+import java.util.Optional;
 
 import com.moe.myfamilybudget.domain.bankpointage.model.Account;
 
@@ -14,6 +15,22 @@ import com.moe.myfamilybudget.domain.bankpointage.model.Account;
 public interface AccountStore {
 
     List<Account> findAll();
+
+    /**
+     * Recherche un compte par son identifiant.
+     *
+     * <p>Méthode par défaut (rétrocompatibilité binaire japicmp, même raison que
+     * {@link BankWriter#replaceMatchingForMonth}) : implémentée ici au-dessus de {@link #findAll()}
+     * pour que tout adaptateur existant continue de compiler sans modification ;
+     * {@code JpaAccountStore} la surcharge pour éviter de charger tous les comptes (CPT-07,
+     * back/doc/architecture/35-backlog-comptes-courants-multiples.md).
+     */
+    default Optional<Account> findById(String id) {
+        if (id == null) {
+            return Optional.empty();
+        }
+        return findAll().stream().filter(a -> id.equals(a.id())).findFirst();
+    }
 
     /** Crée un nouveau compte actif et retourne son identifiant généré. */
     Account create(String label);

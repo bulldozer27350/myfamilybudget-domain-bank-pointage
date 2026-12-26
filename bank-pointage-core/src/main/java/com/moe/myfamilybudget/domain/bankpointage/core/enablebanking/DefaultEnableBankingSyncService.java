@@ -181,6 +181,19 @@ public class DefaultEnableBankingSyncService implements EnableBankingSyncService
                     current.matchings()), computed);
         });
 
+        // CPT-07 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, dépôt MyFamilyBudget) :
+        // les transactions nouvellement importées ne portent pas de compte par défaut (voir le commentaire
+        // de JpaBankStore#rewrite) — on les rattache explicitement au compte interne résolu ci-dessus,
+        // quand il y en a un. Aucun compte interne de même libellé trouvé (ex. compte Enable Banking non
+        // encore déclaré dans l'écran de gestion des comptes) : comportement inchangé, les transactions
+        // restent sans compte (pas de régression tant que l'écran de confirmation de la première synchro
+        // d'un compte, restant de CPT-07, n'est pas livré).
+        if (matchedAccount != null && !summary.newTransactions().isEmpty()) {
+            bankImportModifier.assignAccountToTransactions(
+                    summary.newTransactions().stream().map(BankImportModel.BankTransactionModel::id).toList(),
+                    matchedAccount.id());
+        }
+
         String latestBookingDate = rows.stream()
                 .map(row -> row.get(0))
                 .filter(date -> date != null && !date.isBlank())

@@ -76,6 +76,25 @@ class JpaAccountStoreTest {
         assertThatThrownBy(() -> store.reopen("inconnu")).isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test
+    @DisplayName("CPT-07 : findById retrouve un compte existant par son identifiant")
+    void testFindById() {
+        Account account = store.create("Compte joint");
+
+        Optional<Account> found = store.findById(account.id());
+
+        assertThat(found).contains(account);
+    }
+
+    @Test
+    @DisplayName("CPT-07 : findById renvoie vide pour un identifiant inconnu ou null")
+    void testFindByIdUnknownOrNull() {
+        store.create("Compte joint");
+
+        assertThat(store.findById("inconnu")).isEmpty();
+        assertThat(store.findById(null)).isEmpty();
+    }
+
     private static class InMemoryAccountRepository implements AccountRepository {
         private final List<AccountEntity> items = new ArrayList<>();
 
