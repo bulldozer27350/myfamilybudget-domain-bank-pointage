@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,12 +16,14 @@ import com.moe.myfamilybudget.domain.bankpointage.calculation.EnableBankingSyncS
 import com.moe.myfamilybudget.domain.bankpointage.model.Account;
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportModel;
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportSummaryModel;
+import com.moe.myfamilybudget.domain.bankpointage.model.EnableBankingAccountMatchStatus;
 import com.moe.myfamilybudget.domain.bankpointage.model.EnableBankingException;
 import com.moe.myfamilybudget.domain.bankpointage.model.EnableBankingSyncResult;
 import com.moe.myfamilybudget.domain.bankpointage.model.EnableBankingSyncResult.AccountResult;
 import com.moe.myfamilybudget.domain.bankpointage.port.AccountStore;
 import com.moe.myfamilybudget.domain.bankpointage.port.BankImportChange;
 import com.moe.myfamilybudget.domain.bankpointage.port.BankImportModifier;
+import com.moe.myfamilybudget.domain.bankpointage.port.EnableBankingAccountLinkStore;
 import com.moe.myfamilybudget.domain.bankpointage.port.EnableBankingSyncStateStore;
 
 /**
@@ -39,6 +42,11 @@ import com.moe.myfamilybudget.domain.bankpointage.port.EnableBankingSyncStateSto
  * {@code uid} -> dernière date comptabilisée reste inchangé, prêt à reprendre tel quel à la réouverture
  * (section 3.2 du document 35). Aucun libellé correspondant trouvé (ex. compte Enable Banking non encore
  * déclaré dans l'écran de gestion des comptes) : comportement inchangé, la synchronisation a lieu.
+ *
+ * <p>CPT-07, reste à faire : {@code accountLinkStore} permet d'associer explicitement un compte Enable
+ * Banking à un compte interne, indépendamment de toute égalité de libellé — consulté en priorité par
+ * {@link #resolveAccount}, avant le rapprochement par libellé ci-dessus, qui reste le comportement par
+ * défaut (association absente ou {@code accountLinkStore} non câblé).
  */
 public class DefaultEnableBankingSyncService implements EnableBankingSyncService {
 
@@ -58,6 +66,7 @@ public class DefaultEnableBankingSyncService implements EnableBankingSyncService
     private final BankImportModifier bankImportModifier;
     private final BankImportCalculationService bankImportCalculationService;
     private final AccountStore accountStore;
+    private final EnableBankingAccountLinkStore accountLinkStore;
 
     /** @deprecated utiliser le constructeur à 6 arguments (CPT-06) ; {@code accountStore} vaut alors {@code null},
      * aucun compte n'est jamais considéré comme clos (comportement inchangé). */
@@ -71,6 +80,10 @@ public class DefaultEnableBankingSyncService implements EnableBankingSyncService
         this(config, client, stateStore, bankImportModifier, bankImportCalculationService, null);
     }
 
+    /** @deprecated utiliser le constructeur à 7 arguments (CPT-07) ; {@code accountLinkStore} vaut alors
+     * {@code null}, aucune association explicite n'est jamais consultée (comportement inchangé, seul le
+     * rapprochement par libellé de CPT-06 s'applique). */
+    @Deprecated
     public DefaultEnableBankingSyncService(
             EnableBankingConfig config,
             EnableBankingClient client,
@@ -78,12 +91,24 @@ public class DefaultEnableBankingSyncService implements EnableBankingSyncService
             BankImportModifier bankImportModifier,
             BankImportCalculationService bankImportCalculationService,
             AccountStore accountStore) {
+        this(config, client, stateStore, bankImportModifier, bankImportCalculationService, accountStore, null);
+    }
+
+    public DefaultEnableBankingSyncService(
+            EnableBankingConfig config,
+            EnableBankingClient client,
+            EnableBankingSyncStateStore stateStore,
+            BankImportModifier bankImportModifier,
+            BankImportCalculationService bankImportCalculationService,
+            AccountStore accountStore,
+            EnableBankingAccountLinkStore accountLinkStore) {
         this.config = config;
         this.client = client;
         this.stateStore = stateStore;
         this.bankImportModifier = bankImportModifier;
         this.bankImportCalculationService = bankImportCalculationService;
         this.accountStore = accountStore;
+        this.accountLinkStore = accountLinkStore;
     }
 
     @Override
@@ -184,10 +209,10 @@ public class DefaultEnableBankingSyncService implements EnableBankingSyncService
         // CPT-07 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, dépôt MyFamilyBudget) :
         // les transactions nouvellement importées ne portent pas de compte par défaut (voir le commentaire
         // de JpaBankStore#rewrite) — on les rattache explicitement au compte interne résolu ci-dessus,
-        // quand il y en a un. Aucun compte interne de même libellé trouvé (ex. compte Enable Banking non
-        // encore déclaré dans l'écran de gestion des comptes) : comportement inchangé, les transactions
-        // restent sans compte (pas de régression tant que l'écran de confirmation de la première synchro
-        // d'un compte, restant de CPT-07, n'est pas livré).
+        // quand il y en a un (rapprochement par libellé ou association explicite, voir #resolveAccount).
+        // Aucun compte interne résolu (ex. compte Enable Banking non encore déclaré ou associé) :
+        // comportement inchangé, les transactions restent sans compte — l'écran « Connexion bancaire » des
+        // Paramètres invite alors l'utilisateur à créer le compte dans la vue Import puis à l'associer.
         if (matchedAccount != null && !summary.newTransactions().isEmpty()) {
             bankImportModifier.assignAccountToTransactions(
                     summary.newTransactions().stream().map(BankImportModel.BankTransactionModel::id).toList(),
@@ -208,17 +233,55 @@ public class DefaultEnableBankingSyncService implements EnableBankingSyncService
         return new AccountResult(account.label(), summary.imported(), summary.duplicates(), summary.autoCategorized(), null, false);
     }
 
+    @Override
+    public List<EnableBankingAccountMatchStatus> matchStatus() {
+        List<EnableBankingAccountMatchStatus> statuses = new ArrayList<>();
+        for (EnableBankingAccounts.Account account : config.accounts()) {
+            Account matched = resolveAccount(account);
+            statuses.add(new EnableBankingAccountMatchStatus(
+                    account.label(),
+                    matched != null,
+                    matched != null ? matched.id() : null,
+                    matched != null ? matched.label() : null));
+        }
+        return statuses;
+    }
+
+    @Override
+    public void linkAccount(String enableBankingLabel, String accountId) {
+        if (accountStore == null || accountLinkStore == null) {
+            throw new UnsupportedOperationException("linkAccount non pris en charge par cette implémentation");
+        }
+        String label = enableBankingLabel == null ? "" : enableBankingLabel.trim();
+        if (label.isEmpty()) {
+            throw new IllegalArgumentException("Le libellé du compte Enable Banking est obligatoire.");
+        }
+        accountStore.findById(accountId)
+                .orElseThrow(() -> new IllegalArgumentException("Compte introuvable : " + accountId));
+        accountLinkStore.link(label, accountId);
+    }
+
     /**
-     * Rapproche un compte Enable Banking du compte courant interne de même libellé (comparaison sur le
-     * libellé après suppression des espaces en début/fin, sensible à la casse). {@code null} si
-     * {@code accountStore} n'est pas câblé (rétrocompatibilité) ou si aucun compte interne ne porte ce
-     * libellé : la synchronisation se comporte alors comme avant CPT-06.
+     * Rapproche un compte Enable Banking d'un compte courant interne. CPT-07 : consulte d'abord
+     * l'association explicite ({@code accountLinkStore}), qui l'emporte même si le libellé associé
+     * diffère ; à défaut, retombe sur le rapprochement par libellé de CPT-06 (comparaison sur le libellé
+     * après suppression des espaces en début/fin, sensible à la casse). {@code null} si ni l'un ni
+     * l'autre ne trouvent de compte, ou si {@code accountStore} n'est pas câblé (rétrocompatibilité) : la
+     * synchronisation se comporte alors comme avant CPT-06.
      */
     private Account resolveAccount(EnableBankingAccounts.Account account) {
         if (accountStore == null) {
             return null;
         }
         String label = account.label() == null ? "" : account.label().trim();
+
+        if (accountLinkStore != null) {
+            Optional<Account> linked = accountLinkStore.findAccountId(label).flatMap(accountStore::findById);
+            if (linked.isPresent()) {
+                return linked.get();
+            }
+        }
+
         return accountStore.findAll().stream()
                 .filter(a -> label.equals(a.label() == null ? "" : a.label().trim()))
                 .findFirst()

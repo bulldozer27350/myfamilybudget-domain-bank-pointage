@@ -384,4 +384,30 @@
         </sql>
     </changeSet>
 
+    <!--
+        CPT-07, reste a faire (back/doc/architecture/35-backlog-comptes-courants-multiples.md, depot
+        MyFamilyBudget, branche feature/comptes-courants-multiples) : association explicite d'un compte
+        Enable Banking (identifie par son libelle, jamais par son uid technique - cf. commentaire de
+        BankConnectionApiServiceImpl#getBankConnectionStatus, depot MyFamilyBudget, "ne jamais exposer les
+        uid techniques a l'IHM") a un compte courant interne existant, independamment de toute egalite de
+        libelle. Complete, sans le remplacer, le rapprochement par libelle de CPT-06
+        (DefaultEnableBankingSyncService#resolveAccount) : consulte en priorite, utile quand le libelle
+        fourni par la banque ne correspond a aucun compte interne (ex. premiere synchronisation d'un compte
+        jamais declare cote ecran de gestion des comptes). eb_label est la cle primaire : un libelle Enable
+        Banking donne ne peut etre associe qu'a un seul compte interne a la fois ; re-associer le meme
+        libelle remplace l'association precedente (voir JpaEnableBankingAccountLinkStore#link, upsert).
+    -->
+    <changeSet author="CPT-07" id="cpt-07-enable-banking-account-link">
+        <createTable tableName="enable_banking_account_link">
+            <column name="eb_label" type="VARCHAR(255)">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="enable_banking_account_link_pkey"/>
+            </column>
+            <column name="account_id" type="VARCHAR(64)">
+                <constraints nullable="false"
+                             foreignKeyName="enable_banking_account_link_account_fkey"
+                             references="account(id)"/>
+            </column>
+        </createTable>
+    </changeSet>
+
 </databaseChangeLog>
