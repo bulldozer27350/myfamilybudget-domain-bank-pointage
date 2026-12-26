@@ -12,11 +12,13 @@ import org.slf4j.LoggerFactory;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.moe.myfamilybudget.domain.bankpointage.calculation.BankImportCalculationService;
 import com.moe.myfamilybudget.domain.bankpointage.calculation.EnableBankingSyncService;
+import com.moe.myfamilybudget.domain.bankpointage.model.Account;
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportModel;
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportSummaryModel;
 import com.moe.myfamilybudget.domain.bankpointage.model.EnableBankingException;
 import com.moe.myfamilybudget.domain.bankpointage.model.EnableBankingSyncResult;
 import com.moe.myfamilybudget.domain.bankpointage.model.EnableBankingSyncResult.AccountResult;
+import com.moe.myfamilybudget.domain.bankpointage.port.AccountStore;
 import com.moe.myfamilybudget.domain.bankpointage.port.BankImportChange;
 import com.moe.myfamilybudget.domain.bankpointage.port.BankImportModifier;
 import com.moe.myfamilybudget.domain.bankpointage.port.EnableBankingSyncStateStore;
@@ -28,6 +30,15 @@ import com.moe.myfamilybudget.domain.bankpointage.port.EnableBankingSyncStateSto
  * externe, aucun appel HTTP n'est nécessaire ici pour "revenir" vers l'application : le mapping
  * et la persistance se font dans le même processus. La persistance passe par les ports du silo Banque
  * ({@link BankWriter}, {@link EnableBankingSyncStateStore}) ; le câblage Spring est fait par le composition root.
+ *
+ * <p>CPT-06 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, dépôt MyFamilyBudget) :
+ * un compte Enable Banking ({@link com.moe.myfamilybudget.domain.bankpointage.core.enablebanking.EnableBankingAccounts.Account},
+ * identifié par son libellé et son {@code uid} technique) est rapproché du compte courant interne
+ * ({@link Account}) de même libellé via {@code accountStore}. Si ce compte interne est clos, sa
+ * synchronisation est sautée sans aucun accès à {@code stateStore} ni à {@code client} : le mapping
+ * {@code uid} -> dernière date comptabilisée reste inchangé, prêt à reprendre tel quel à la réouverture
+ * (section 3.2 du document 35). Aucun libellé correspondant trouvé (ex. compte Enable Banking non encore
+ * déclaré dans l'écran de gestion des comptes) : comportement inchangé, la synchronisation a lieu.
  */
 public class DefaultEnableBankingSyncService implements EnableBankingSyncService {
 
@@ -46,18 +57,33 @@ public class DefaultEnableBankingSyncService implements EnableBankingSyncService
     private final EnableBankingSyncStateStore stateStore;
     private final BankImportModifier bankImportModifier;
     private final BankImportCalculationService bankImportCalculationService;
+    private final AccountStore accountStore;
 
+    /** @deprecated utiliser le constructeur à 6 arguments (CPT-06) ; {@code accountStore} vaut alors {@code null},
+     * aucun compte n'est jamais considéré comme clos (comportement inchangé). */
+    @Deprecated
     public DefaultEnableBankingSyncService(
             EnableBankingConfig config,
             EnableBankingClient client,
             EnableBankingSyncStateStore stateStore,
             BankImportModifier bankImportModifier,
             BankImportCalculationService bankImportCalculationService) {
+        this(config, client, stateStore, bankImportModifier, bankImportCalculationService, null);
+    }
+
+    public DefaultEnableBankingSyncService(
+            EnableBankingConfig config,
+            EnableBankingClient client,
+            EnableBankingSyncStateStore stateStore,
+            BankImportModifier bankImportModifier,
+            BankImportCalculationService bankImportCalculationService,
+            AccountStore accountStore) {
         this.config = config;
         this.client = client;
         this.stateStore = stateStore;
         this.bankImportModifier = bankImportModifier;
         this.bankImportCalculationService = bankImportCalculationService;
+        this.accountStore = accountStore;
     }
 
     @Override
@@ -85,6 +111,13 @@ public class DefaultEnableBankingSyncService implements EnableBankingSyncService
     }
 
     private AccountResult syncAccount(EnableBankingAccounts.Account account) {
+        Account matchedAccount = resolveAccount(account);
+        if (matchedAccount != null && !matchedAccount.isActif()) {
+            log.info("Compte Enable Banking {} rapproché du compte clos {} ({}) : synchronisation sautée, "
+                    + "mapping uid conservé.", account.label(), matchedAccount.label(), matchedAccount.id());
+            return new AccountResult(account.label(), 0, 0, 0, null, true);
+        }
+
         log.info("=== Synchronisation Enable Banking : {} ===", account.label());
         String lastBookingDate = stateStore.findLastBookingDate(account.uid()).orElse(null);
 
@@ -102,7 +135,7 @@ public class DefaultEnableBankingSyncService implements EnableBankingSyncService
             rawTransactions = client.fetchTransactions(account.uid(), dateFrom);
         } catch (EnableBankingException e) {
             log.error("Échec de récupération pour {} : {}", account.label(), e.getMessage());
-            return new AccountResult(account.label(), 0, 0, 0, e.getMessage());
+            return new AccountResult(account.label(), 0, 0, 0, e.getMessage(), false);
         }
 
         List<List<String>> rows = new ArrayList<>();
@@ -120,7 +153,7 @@ public class DefaultEnableBankingSyncService implements EnableBankingSyncService
         log.info("{} transaction(s) comptabilisée(s) récupérée(s) pour {}", rows.size(), account.label());
 
         if (rows.isEmpty()) {
-            return new AccountResult(account.label(), 0, 0, 0, null);
+            return new AccountResult(account.label(), 0, 0, 0, null, false);
         }
 
         BankImportModel.BankColumnMappingModel mapping = new BankImportModel.BankColumnMappingModel(
@@ -159,6 +192,23 @@ public class DefaultEnableBankingSyncService implements EnableBankingSyncService
         log.info("Import terminé pour {} : {} importée(s), {} doublon(s) ignoré(s), {} catégorisée(s) automatiquement",
                 account.label(), summary.imported(), summary.duplicates(), summary.autoCategorized());
 
-        return new AccountResult(account.label(), summary.imported(), summary.duplicates(), summary.autoCategorized(), null);
+        return new AccountResult(account.label(), summary.imported(), summary.duplicates(), summary.autoCategorized(), null, false);
+    }
+
+    /**
+     * Rapproche un compte Enable Banking du compte courant interne de même libellé (comparaison sur le
+     * libellé après suppression des espaces en début/fin, sensible à la casse). {@code null} si
+     * {@code accountStore} n'est pas câblé (rétrocompatibilité) ou si aucun compte interne ne porte ce
+     * libellé : la synchronisation se comporte alors comme avant CPT-06.
+     */
+    private Account resolveAccount(EnableBankingAccounts.Account account) {
+        if (accountStore == null) {
+            return null;
+        }
+        String label = account.label() == null ? "" : account.label().trim();
+        return accountStore.findAll().stream()
+                .filter(a -> label.equals(a.label() == null ? "" : a.label().trim()))
+                .findFirst()
+                .orElse(null);
     }
 }
