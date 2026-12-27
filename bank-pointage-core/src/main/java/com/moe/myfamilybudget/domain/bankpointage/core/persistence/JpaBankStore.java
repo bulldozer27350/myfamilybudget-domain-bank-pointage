@@ -126,6 +126,31 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
     }
 
     /**
+     * CPT-10 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.3) : toutes les
+     * transactions (avec leurs ventilations) rattachées au compte donné, pour la détection de doublon
+     * scopée au compte de destination au moment d'un déplacement. Identifiant {@code null} ou vide :
+     * liste vide, sans requête (un déplacement sans compte cible n'a pas de sens).
+     */
+    @Override
+    public List<BankImportModel.BankTransactionModel> findTransactionsByAccount(String accountId) {
+        if (accountId == null || accountId.isBlank()) {
+            return List.of();
+        }
+        List<BankTransactionEntity> entities = transactionRepository.findByAccountId(accountId);
+        if (entities.isEmpty()) {
+            return List.of();
+        }
+        List<String> transactionIds = entities.stream().map(BankTransactionEntity::getId).toList();
+        Map<String, List<BankTransactionSplitEntity>> splitsByTransactionId = transactionSplitRepository
+                .findByTransactionIdIn(transactionIds).stream()
+                .collect(Collectors.groupingBy(BankTransactionSplitEntity::getTransactionId));
+        return entities.stream()
+                .map(tx -> BankRelationalMapper.toTransactionModel(tx,
+                        splitsByTransactionId.getOrDefault(tx.getId(), List.of())))
+                .toList();
+    }
+
+    /**
      * Colonnes triables cote serveur (cle UI, telle qu'envoyee par le front, -> propriete de
      * {@link BankTransactionEntity}) : volontairement restreint a une whitelist plutot que de construire un
      * {@link Sort} depuis le texte client tel quel. "categoryId" (Categorie / Ventilation) est absente

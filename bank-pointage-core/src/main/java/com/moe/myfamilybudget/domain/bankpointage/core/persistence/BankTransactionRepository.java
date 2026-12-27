@@ -1,5 +1,7 @@
 package com.moe.myfamilybudget.domain.bankpointage.core.persistence;
 
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -77,4 +79,12 @@ public interface BankTransactionRepository extends JpaRepository<BankTransaction
                                         @Param("categoryFilter") String categoryFilter,
                                         @Param("accountId") String accountId,
                                         Pageable pageable);
+
+    /**
+     * CPT-10 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.3) : toutes les
+     * transactions d'un compte, pour la détection de doublon scopée au compte de destination au moment
+     * d'un déplacement — pas de pagination ici, contrairement à {@link #search}, cette lecture n'alimente
+     * jamais un écran mais uniquement un calcul interne sur l'ensemble des transactions du compte.
+     */
+    List<BankTransactionEntity> findByAccountId(String accountId);
 }

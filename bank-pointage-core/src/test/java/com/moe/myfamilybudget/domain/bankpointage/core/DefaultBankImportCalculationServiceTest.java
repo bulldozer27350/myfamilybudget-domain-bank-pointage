@@ -468,4 +468,51 @@ class DefaultBankImportCalculationServiceTest {
             assertThat(result.updatedTransactions().get(0).categoryId()).isEmpty();
         }
     }
+
+    @Nested
+    @DisplayName("CPT-10 : détection de doublon scopée au compte de destination (document 35, section 3.3)")
+    class MoveConflictsTests {
+
+        @Test
+        @DisplayName("findMoveConflicts détecte une transaction candidate dont la clé correspond à une transaction du compte cible")
+        void testFindsConflictOnMatchingKey() {
+            BankImportModel.BankTransactionModel candidate =
+                    new BankImportModel.BankTransactionModel("tx-source", "2026-01-15", "LOYER", "", new BigDecimal("-650.00"), "");
+            BankImportModel.BankTransactionModel existingInTarget =
+                    new BankImportModel.BankTransactionModel("tx-target", "2026-01-15", "LOYER", "", new BigDecimal("-650.00"), "");
+
+            List<com.moe.myfamilybudget.domain.bankpointage.model.TransactionMoveConflictModel> conflicts =
+                    service.findMoveConflicts(List.of(candidate), List.of(existingInTarget));
+
+            assertThat(conflicts).hasSize(1);
+            assertThat(conflicts.get(0).movedTransactionId()).isEqualTo("tx-source");
+            assertThat(conflicts.get(0).existingInTarget().id()).isEqualTo("tx-target");
+        }
+
+        @Test
+        @DisplayName("findMoveConflicts ne renvoie rien pour une candidate sans correspondance dans le compte cible")
+        void testNoConflictWhenNoMatch() {
+            BankImportModel.BankTransactionModel candidate =
+                    new BankImportModel.BankTransactionModel("tx-source", "2026-01-15", "LOYER", "", new BigDecimal("-650.00"), "");
+            BankImportModel.BankTransactionModel unrelated =
+                    new BankImportModel.BankTransactionModel("tx-target", "2026-01-16", "COURSES", "", new BigDecimal("-42.10"), "");
+
+            List<com.moe.myfamilybudget.domain.bankpointage.model.TransactionMoveConflictModel> conflicts =
+                    service.findMoveConflicts(List.of(candidate), List.of(unrelated));
+
+            assertThat(conflicts).isEmpty();
+        }
+
+        @Test
+        @DisplayName("findMoveConflicts renvoie une liste vide sur des listes null ou vides, sans lever d'exception")
+        void testEmptyOrNullInputs() {
+            BankImportModel.BankTransactionModel candidate =
+                    new BankImportModel.BankTransactionModel("tx-source", "2026-01-15", "LOYER", "", new BigDecimal("-650.00"), "");
+
+            assertThat(service.findMoveConflicts(null, List.of(candidate))).isEmpty();
+            assertThat(service.findMoveConflicts(List.of(candidate), null)).isEmpty();
+            assertThat(service.findMoveConflicts(List.of(), List.of(candidate))).isEmpty();
+            assertThat(service.findMoveConflicts(List.of(candidate), List.of())).isEmpty();
+        }
+    }
 }

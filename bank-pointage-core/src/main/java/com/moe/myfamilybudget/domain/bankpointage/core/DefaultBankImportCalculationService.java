@@ -7,6 +7,7 @@ import com.moe.myfamilybudget.domain.bankpointage.model.BankImportSummaryModel;
 import com.moe.myfamilybudget.domain.bankpointage.model.CategorizeResultModel;
 import com.moe.myfamilybudget.domain.bankpointage.model.DuplicateCandidateModel;
 import com.moe.myfamilybudget.domain.bankpointage.model.PendingImportSummaryModel;
+import com.moe.myfamilybudget.domain.bankpointage.model.TransactionMoveConflictModel;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -853,6 +854,37 @@ public final class DefaultBankImportCalculationService implements BankImportCalc
 
         List<BankImportModel.BankTransactionModel> finalTxs = applyRulesToTransactions(updated, currentRules);
         return new CategorizeResultModel(finalTxs, currentRules);
+    }
+
+    /**
+     * CPT-10 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.3).
+     */
+    @Override
+    public List<TransactionMoveConflictModel> findMoveConflicts(
+            List<BankImportModel.BankTransactionModel> candidates,
+            List<BankImportModel.BankTransactionModel> targetTransactions) {
+        if (candidates == null || candidates.isEmpty()
+                || targetTransactions == null || targetTransactions.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        Map<String, BankImportModel.BankTransactionModel> targetByKey = new HashMap<>();
+        for (BankImportModel.BankTransactionModel target : targetTransactions) {
+            String key = transactionDedupeKey(target.date(), target.label(), target.amount());
+            // Plusieurs transactions du compte de destination peuvent partager la même clé : la
+            // première rencontrée fait foi (ordre de targetTransactions), cf. javadoc de l'interface.
+            targetByKey.putIfAbsent(key, target);
+        }
+
+        List<TransactionMoveConflictModel> conflicts = new ArrayList<>();
+        for (BankImportModel.BankTransactionModel candidate : candidates) {
+            String key = transactionDedupeKey(candidate.date(), candidate.label(), candidate.amount());
+            BankImportModel.BankTransactionModel existing = targetByKey.get(key);
+            if (existing != null) {
+                conflicts.add(new TransactionMoveConflictModel(candidate.id(), existing));
+            }
+        }
+        return conflicts;
     }
 
     private static LocalDate parseLocalDate(String str) {

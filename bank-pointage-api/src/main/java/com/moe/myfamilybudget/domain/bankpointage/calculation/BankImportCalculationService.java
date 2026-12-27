@@ -8,6 +8,7 @@ import com.moe.myfamilybudget.domain.bankpointage.model.BankImportModel;
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportSummaryModel;
 import com.moe.myfamilybudget.domain.bankpointage.model.CategorizeResultModel;
 import com.moe.myfamilybudget.domain.bankpointage.model.PendingImportSummaryModel;
+import com.moe.myfamilybudget.domain.bankpointage.model.TransactionMoveConflictModel;
 
 /**
  * Interface de service du silo Banque (import bancaire, opérations en cours, règles de catégorisation) (SILO-154, voir doc/architecture/21-plan-silotage.md).
@@ -63,4 +64,20 @@ public interface BankImportCalculationService {
 
     /** Catégorise une transaction et, si demandé, mémorise la règle associée. */
     CategorizeResultModel categorizeTransaction(String txId, String categoryId, String ruleKeyword, List<BankImportModel.BankTransactionModel> transactions, List<BankImportModel.BankImportRuleModel> rules);
+
+    /**
+     * CPT-10 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.3) : relance la
+     * détection de doublon existante ({@link #transactionDedupeKey}), scopée au compte de destination
+     * d'un déplacement — {@code targetTransactions} ne contient que les transactions déjà rattachées à ce
+     * compte. Pour chaque transaction candidate au déplacement dont la clé de déduplication correspond à
+     * une transaction déjà présente dans {@code targetTransactions}, un conflit est renvoyé (la première
+     * correspondance trouvée fait foi). Une transaction candidate sans correspondance n'apparaît pas dans
+     * le résultat.
+     *
+     * @param candidates        transactions dont le déplacement est demandé (compte source)
+     * @param targetTransactions transactions déjà rattachées au compte de destination
+     */
+    List<TransactionMoveConflictModel> findMoveConflicts(
+            List<BankImportModel.BankTransactionModel> candidates,
+            List<BankImportModel.BankTransactionModel> targetTransactions);
 }
