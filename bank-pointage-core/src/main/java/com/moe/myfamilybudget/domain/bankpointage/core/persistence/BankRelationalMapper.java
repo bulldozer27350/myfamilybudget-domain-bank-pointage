@@ -93,7 +93,8 @@ public final class BankRelationalMapper {
             List<BankTransactionSplitEntity> splits) {
         return new BankImportModel.BankTransactionModel(entity.getId(), entity.getTransactionDate(),
                 entity.getLabel(), entity.getType(), entity.getAmount(), entity.getCategoryId(),
-                splits.stream().map(BankRelationalMapper::toTransactionSplitModel).toList());
+                splits.stream().map(BankRelationalMapper::toTransactionSplitModel).toList(),
+                entity.getComment());
     }
 
     private static BankImportModel.BankTransactionSplitModel toTransactionSplitModel(
@@ -154,7 +155,7 @@ public final class BankRelationalMapper {
             List<BankImportModel.BankTransactionModel> transactions) {
         return transactions.stream()
                 .map(tx -> new BankTransactionEntity(tx.id(), tx.date(), tx.label(), tx.type(), tx.amount(),
-                        blankToNull(tx.categoryId())))
+                        blankToNull(tx.categoryId()), tx.comment()))
                 .toList();
     }
 

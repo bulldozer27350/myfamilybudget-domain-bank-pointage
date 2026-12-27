@@ -140,7 +140,8 @@ public record BankImportModel(
             String type,
             BigDecimal amount,
             String categoryId,
-            List<BankTransactionSplitModel> splits
+            List<BankTransactionSplitModel> splits,
+            String comment
     ) {
         public BankTransactionModel {
             if (id == null || id.isBlank()) id = java.util.UUID.randomUUID().toString().substring(0, 8);
@@ -150,14 +151,24 @@ public record BankImportModel(
             if (amount == null) amount = BigDecimal.ZERO;
             if (categoryId == null) categoryId = "";
             if (splits == null) splits = Collections.emptyList();
+            if (comment == null) comment = "";
+        }
+
+        /**
+         * CPT-09 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4) : retro-
+         * compatible, sans commentaire (vaut "" par defaut, cf. constructeur compact).
+         */
+        public BankTransactionModel(String id, String date, String label, String type, BigDecimal amount,
+                String categoryId, List<BankTransactionSplitModel> splits) {
+            this(id, date, label, type, amount, categoryId, splits, "");
         }
 
         public BankTransactionModel(String id, String date, String label, String type, BigDecimal amount, String categoryId) {
-            this(id, date, label, type, amount, categoryId, Collections.emptyList());
+            this(id, date, label, type, amount, categoryId, Collections.emptyList(), "");
         }
 
         public BankTransactionModel(String id, String date, String label, BigDecimal amount) {
-            this(id, date, label, "", amount, "", Collections.emptyList());
+            this(id, date, label, "", amount, "", Collections.emptyList(), "");
         }
 
         public void validateSplits() {

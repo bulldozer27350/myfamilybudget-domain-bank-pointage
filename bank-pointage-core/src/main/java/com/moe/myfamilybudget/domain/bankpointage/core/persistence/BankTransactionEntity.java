@@ -53,17 +53,33 @@ public class BankTransactionEntity implements Persistable<String> {
     @Column(name = "account_id")
     private String accountId;
 
+    /**
+     * CPT-09 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4) : à la
+     * différence de {@link #accountId}, ce champ fait partie de {@code BankImportModel.BankTransactionModel}
+     * ({@link BankRelationalMapper} le porte dans les deux sens) : pas de préservation particulière
+     * nécessaire à travers {@link JpaBankStore#rewrite}.
+     */
+    @Column(name = "comment")
+    private String comment;
+
     public BankTransactionEntity() {
     }
 
     public BankTransactionEntity(String id, String transactionDate, String label, String type,
             BigDecimal amount, String categoryId) {
+        this(id, transactionDate, label, type, amount, categoryId, null);
+    }
+
+    /** CPT-09 : avec commentaire explicite. */
+    public BankTransactionEntity(String id, String transactionDate, String label, String type,
+            BigDecimal amount, String categoryId, String comment) {
         this.id = id;
         this.transactionDate = transactionDate;
         this.label = label;
         this.type = type;
         this.amount = amount;
         this.categoryId = categoryId;
+        this.comment = comment;
     }
 
     public String getId() {
@@ -102,5 +118,9 @@ public class BankTransactionEntity implements Persistable<String> {
 
     public void setAccountId(String accountId) {
         this.accountId = accountId;
+    }
+
+    public String getComment() {
+        return comment;
     }
 }
