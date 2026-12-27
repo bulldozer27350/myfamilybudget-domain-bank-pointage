@@ -151,6 +151,30 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
     }
 
     /**
+     * CPT-11A (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.5) : toutes
+     * les opérations en attente (avec leurs ventilations) rattachées au compte donné, même principe que
+     * {@link #findTransactionsByAccount}. Identifiant {@code null} ou vide : liste vide, sans requête.
+     */
+    @Override
+    public List<BankImportModel.PendingOperationModel> findPendingOperationsByAccount(String accountId) {
+        if (accountId == null || accountId.isBlank()) {
+            return List.of();
+        }
+        List<BankPendingOperationEntity> entities = pendingOperationRepository.findByAccountId(accountId);
+        if (entities.isEmpty()) {
+            return List.of();
+        }
+        List<String> pendingOperationIds = entities.stream().map(BankPendingOperationEntity::getId).toList();
+        Map<String, List<BankPendingOperationSplitEntity>> splitsByPendingOperationId = pendingOperationSplitRepository
+                .findByPendingOperationIdIn(pendingOperationIds).stream()
+                .collect(Collectors.groupingBy(BankPendingOperationSplitEntity::getPendingOperationId));
+        return entities.stream()
+                .map(op -> BankRelationalMapper.toPendingOperationModel(op,
+                        splitsByPendingOperationId.getOrDefault(op.getId(), List.of())))
+                .toList();
+    }
+
+    /**
      * Colonnes triables cote serveur (cle UI, telle qu'envoyee par le front, -> propriete de
      * {@link BankTransactionEntity}) : volontairement restreint a une whitelist plutot que de construire un
      * {@link Sort} depuis le texte client tel quel. "categoryId" (Categorie / Ventilation) est absente

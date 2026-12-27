@@ -28,4 +28,21 @@ public interface BankReader {
         throw new UnsupportedOperationException(
                 "findTransactionsByAccount non supporte par cet adaptateur BankReader");
     }
+
+    /**
+     * CPT-11A (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.5) :
+     * opérations en attente actuellement rattachées à un compte donné, même principe que
+     * {@link #findTransactionsByAccount} côté transactions. Nécessaire à la vérification avant
+     * réaffectation (CPT-11C) et à la répartition par compte de la vue Pointage (CPT-12A).
+     *
+     * <p>Méthode par défaut (rétrocompatibilité binaire japicmp, même raison que
+     * {@link #findTransactionsByAccount}) : tout adaptateur de {@link BankReader} qui ne la
+     * surcharge pas continue de compiler, mais léve si elle est appelée.
+     *
+     * @param accountId identifiant du compte ; {@code null} ou vide : liste vide
+     */
+    default List<BankImportModel.PendingOperationModel> findPendingOperationsByAccount(String accountId) {
+        throw new UnsupportedOperationException(
+                "findPendingOperationsByAccount non supporte par cet adaptateur BankReader");
+    }
 }
