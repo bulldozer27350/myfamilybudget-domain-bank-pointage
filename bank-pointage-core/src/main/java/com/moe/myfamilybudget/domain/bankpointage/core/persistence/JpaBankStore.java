@@ -431,6 +431,27 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
         publishMutated("assignAccountToTransactions");
     }
 
+    /**
+     * CPT-11B : écriture ciblée, même principe que {@link #assignAccountToTransactions} (CPT-07) —
+     * ne charge et ne réenregistre que les opérations en attente désignées, sans toucher aux autres
+     * tables du silo. Identifiants absents de {@code bank_pending_operation} (opération déjà
+     * supprimée ou soldée entre-temps) : ignorés silencieusement, comme
+     * {@link BankPendingOperationRepository#findAllById}.
+     */
+    @Override
+    public void assignAccountToPendingOperations(List<String> pendingOperationIds, String accountId) {
+        if (pendingOperationIds == null || pendingOperationIds.isEmpty()) {
+            return;
+        }
+        List<BankPendingOperationEntity> entities = pendingOperationRepository.findAllById(pendingOperationIds);
+        if (entities.isEmpty()) {
+            return;
+        }
+        entities.forEach(e -> e.setAccountId(accountId));
+        pendingOperationRepository.saveAll(entities);
+        publishMutated("assignAccountToPendingOperations");
+    }
+
     private static BankImportModel emptyImport() {
         return new BankImportModel(List.of(), List.of(), List.of());
     }
