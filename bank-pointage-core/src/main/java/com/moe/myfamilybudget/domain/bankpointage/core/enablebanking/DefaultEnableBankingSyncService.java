@@ -29,7 +29,8 @@ import com.moe.myfamilybudget.domain.bankpointage.port.EnableBankingSyncStateSto
 /**
  * Récupère les transactions bancaires via Enable Banking (DSP2) et les importe, en réutilisant
  * directement {@link BankImportCalculationService#importTransactions} — le même moteur que l'import CSV
- * manuel, avec la même déduplication (date + libellé + montant). Contrairement à un script
+ * manuel, avec la même déduplication (date + libellé + montant), scopée au compte résolu quand il y en a
+ * un (CPT-12D ci-dessous). Contrairement à un script
  * externe, aucun appel HTTP n'est nécessaire ici pour "revenir" vers l'application : le mapping
  * et la persistance se font dans le même processus. La persistance passe par les ports du silo Banque
  * ({@link BankWriter}, {@link EnableBankingSyncStateStore}) ; le câblage Spring est fait par le composition root.
@@ -47,6 +48,12 @@ import com.moe.myfamilybudget.domain.bankpointage.port.EnableBankingSyncStateSto
  * Banking à un compte interne, indépendamment de toute égalité de libellé — consulté en priorité par
  * {@link #resolveAccount}, avant le rapprochement par libellé ci-dessus, qui reste le comportement par
  * défaut (association absente ou {@code accountLinkStore} non câblé).
+ *
+ * <p>CPT-12D (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 5, lot D) : la
+ * détection de doublon relancée par {@link BankImportCalculationService#importTransactions} ne compare
+ * plus les transactions reçues qu'aux transactions déjà rattachées au compte interne résolu
+ * ({@link BankImportModifier#findTransactionsByAccount}), au lieu de toutes les transactions du silo —
+ * sinon une transaction identique importée sur un autre compte était ignorée à tort comme doublon.
  */
 public class DefaultEnableBankingSyncService implements EnableBankingSyncService {
 
@@ -184,13 +191,27 @@ public class DefaultEnableBankingSyncService implements EnableBankingSyncService
         BankImportModel.BankColumnMappingModel mapping = new BankImportModel.BankColumnMappingModel(
                 ";", "YYYY-MM-DD", false, null, null, null, null);
 
+        // CPT-12D (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 5, lot D) :
+        // la detection de doublon est relancee contre les seules transactions deja rattachees au compte
+        // resolu, pas contre tout le silo -- sinon une transaction identique sur un autre compte est
+        // ignoree a tort. Lu hors du verrou d'ecriture principal, meme raisonnement que le rattachement
+        // post-import ci-dessous (CPT-07) et que CPT-10 cote MyFamilyBudget. Aucun compte resolu (compte
+        // Enable Banking non encore declare/associe) : comportement inchange, dedoublonnage global sur
+        // les transactions courantes.
+        List<BankImportModel.BankTransactionModel> existingForDedup = matchedAccount != null
+                ? bankImportModifier.findTransactionsByAccount(matchedAccount.id())
+                : null;
+
         // SILO-213 (lot B, etape b3) : l'import est lu, complete puis ecrit sous le verrou du silo Banque ; une
         // action simultanee de l'utilisateur (import CSV, categorie, pointage) ne perd plus les transactions
         // importees, et inversement. Seul le calcul reste sous verrou : l'appel reseau a eu lieu avant.
         BankImportSummaryModel summary = bankImportModifier.modifyBankImport(current -> {
+            List<BankImportModel.BankTransactionModel> dedupScope = existingForDedup != null
+                    ? existingForDedup
+                    : (current.transactions() != null ? current.transactions() : Collections.emptyList());
             BankImportSummaryModel computed = bankImportCalculationService.importTransactions(
                     rows, COL_ROLES, mapping,
-                    current.transactions() != null ? current.transactions() : Collections.emptyList(),
+                    dedupScope,
                     current.rules());
 
             List<BankImportModel.BankTransactionModel> allTransactions =

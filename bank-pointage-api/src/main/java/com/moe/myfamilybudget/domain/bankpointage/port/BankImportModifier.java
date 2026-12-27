@@ -48,4 +48,25 @@ public interface BankImportModifier {
         throw new UnsupportedOperationException(
                 "assignAccountToTransactions non supporte par cet adaptateur BankImportModifier");
     }
+
+    /**
+     * CPT-12D (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 5, lot D) :
+     * transactions deja rattachees a {@code accountId}, pour relancer la detection de doublon existante
+     * ({@link com.moe.myfamilybudget.domain.bankpointage.calculation.BankImportCalculationService#transactionDedupeKey})
+     * scopee a ce seul compte au moment d'un import, plutot que globalement sur tout le silo. Meme principe
+     * que {@link com.moe.myfamilybudget.domain.bankpointage.port.BankReader#findTransactionsByAccount}
+     * (CPT-10), expose ici pour que la synchronisation Enable Banking
+     * ({@code DefaultEnableBankingSyncService}, {@code bank-pointage-core}) puisse l'appeler sans dependre
+     * de l'application, meme raisonnement que {@link #assignAccountToTransactions} (CPT-07).
+     *
+     * <p>Methode par defaut (retrocompatibilite binaire japicmp, meme raison que
+     * {@link #assignAccountToTransactions}) : tout adaptateur existant continue de compiler, mais leve si
+     * elle est appelee sans etre surchargee.
+     *
+     * @param accountId identifiant du compte ; {@code null} ou vide : liste vide
+     */
+    default List<BankImportModel.BankTransactionModel> findTransactionsByAccount(String accountId) {
+        throw new UnsupportedOperationException(
+                "findTransactionsByAccount non supporte par cet adaptateur BankImportModifier");
+    }
 }
