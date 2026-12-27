@@ -410,4 +410,23 @@
         </createTable>
     </changeSet>
 
+    <!--
+        CPT-20B (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.7, depot
+        MyFamilyBudget) : reglages de solde par compte -- solde initial (mode pivot automatique), date
+        pivot, mode pivot (auto/manual) et solde a la date de bascule (mode pivot manuel), voir la
+        javadoc du modele Account. Quatre colonnes additives nullables, sans backfill : la reprise
+        unique des reglages globaux actuels de Tresorerie (TresorerieSettingsModel, depot
+        myfamilybudget-domain-treasury, inchange par ce chantier) sur le "Compte principal" est du
+        ressort de MyFamilyBudget (CPT-20C), pas de ce changelog, qui n'a aucune visibilite sur un
+        autre silo.
+    -->
+    <changeSet author="CPT-20B" id="cpt-20b-reglages-solde-par-compte">
+        <addColumn tableName="account">
+            <column name="initial_balance" type="DECIMAL(19,2)"/>
+            <column name="pivot_date" type="VARCHAR(10)"/>
+            <column name="pivot_mode" type="VARCHAR(16)"/>
+            <column name="balance_at_pivot_date" type="DECIMAL(19,2)"/>
+        </addColumn>
+    </changeSet>
+
 </databaseChangeLog>

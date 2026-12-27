@@ -1,5 +1,6 @@
 package com.moe.myfamilybudget.domain.bankpointage.port;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -42,4 +43,25 @@ public interface AccountStore {
 
     /** Réactive l'import (manuel et automatique) d'un compte clos. */
     void reopen(String id);
+
+    /**
+     * CPT-20B (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.7) : renseigne
+     * en une seule fois les quatre réglages de solde du compte (voir la javadoc de {@link Account}) —
+     * jamais de mise à jour partielle, pour ne jamais laisser une valeur orpheline d'un appel
+     * interrompu (ex. {@code balanceAtPivotDate} renseigné sans {@code pivotDate}). Chaque argument
+     * {@code null} efface la valeur existante (remplacement complet, pas une fusion) ; la cohérence
+     * entre {@code pivotMode} et les champs qu'il active reste à valider par l'appelant (CPT-20C),
+     * pas ici.
+     *
+     * <p>Méthode par défaut (rétrocompatibilité binaire japicmp, même raison que {@link #findById}) :
+     * tout adaptateur existant continue de compiler, mais lève si elle est appelée sans être
+     * surchargée.
+     *
+     * @throws IllegalArgumentException si le compte est inconnu
+     */
+    default void updateBalanceSettings(String id, BigDecimal initialBalance, String pivotDate,
+            String pivotMode, BigDecimal balanceAtPivotDate) {
+        throw new UnsupportedOperationException(
+                "updateBalanceSettings non supporte par cet adaptateur AccountStore");
+    }
 }

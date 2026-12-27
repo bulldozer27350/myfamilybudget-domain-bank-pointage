@@ -1,5 +1,6 @@
 package com.moe.myfamilybudget.domain.bankpointage.core.persistence;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -74,6 +75,31 @@ class JpaAccountStoreTest {
         assertThatThrownBy(() -> store.rename("inconnu", "x")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> store.close("inconnu")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> store.reopen("inconnu")).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("CPT-20B : updateBalanceSettings renseigne les 4 réglages de solde du compte")
+    void testUpdateBalanceSettings() {
+        Account account = store.create("Compte joint");
+
+        store.updateBalanceSettings(account.id(), new BigDecimal("1000.00"), "2026-01-01",
+                Account.PIVOT_MODE_MANUAL, new BigDecimal("1500.50"));
+
+        Account updated = store.findAll().get(0);
+        assertThat(updated.initialBalance()).isEqualByComparingTo("1000.00");
+        assertThat(updated.pivotDate()).isEqualTo("2026-01-01");
+        assertThat(updated.pivotMode()).isEqualTo(Account.PIVOT_MODE_MANUAL);
+        assertThat(updated.balanceAtPivotDate()).isEqualByComparingTo("1500.50");
+        assertThat(updated.label()).isEqualTo("Compte joint");
+        assertThat(updated.status()).isEqualTo(Account.STATUS_ACTIF);
+    }
+
+    @Test
+    @DisplayName("CPT-20B : updateBalanceSettings échoue si le compte n'existe pas")
+    void testUpdateBalanceSettingsUnknownAccount() {
+        assertThatThrownBy(() -> store.updateBalanceSettings("inconnu", BigDecimal.TEN, "2026-01-01",
+                Account.PIVOT_MODE_AUTO, null))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

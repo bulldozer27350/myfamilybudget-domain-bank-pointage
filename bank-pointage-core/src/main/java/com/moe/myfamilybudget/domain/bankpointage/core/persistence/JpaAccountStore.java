@@ -1,5 +1,6 @@
 package com.moe.myfamilybudget.domain.bankpointage.core.persistence;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -38,7 +39,8 @@ public class JpaAccountStore implements AccountStore {
     @Override
     public Account create(String label) {
         Account account = Account.create(label);
-        repository.save(new AccountEntity(account.id(), account.label(), account.status()));
+        repository.save(new AccountEntity(account.id(), account.label(), account.status(),
+                account.initialBalance(), account.pivotDate(), account.pivotMode(), account.balanceAtPivotDate()));
         return account;
     }
 
@@ -59,6 +61,22 @@ public class JpaAccountStore implements AccountStore {
         changeStatus(id, Account.STATUS_ACTIF);
     }
 
+    /**
+     * CPT-20B (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.7) :
+     * remplacement complet des quatre réglages de solde, voir la javadoc du port
+     * {@link AccountStore#updateBalanceSettings}.
+     */
+    @Override
+    public void updateBalanceSettings(String id, BigDecimal initialBalance, String pivotDate,
+            String pivotMode, BigDecimal balanceAtPivotDate) {
+        AccountEntity entity = find(id);
+        entity.setInitialBalance(initialBalance);
+        entity.setPivotDate(pivotDate);
+        entity.setPivotMode(pivotMode);
+        entity.setBalanceAtPivotDate(balanceAtPivotDate);
+        repository.save(entity);
+    }
+
     private void changeStatus(String id, String status) {
         AccountEntity entity = find(id);
         entity.setStatus(status);
@@ -71,6 +89,8 @@ public class JpaAccountStore implements AccountStore {
     }
 
     private Account toModel(AccountEntity entity) {
-        return new Account(entity.getId(), entity.getLabel(), entity.getStatus());
+        return new Account(entity.getId(), entity.getLabel(), entity.getStatus(),
+                entity.getInitialBalance(), entity.getPivotDate(), entity.getPivotMode(),
+                entity.getBalanceAtPivotDate());
     }
 }
