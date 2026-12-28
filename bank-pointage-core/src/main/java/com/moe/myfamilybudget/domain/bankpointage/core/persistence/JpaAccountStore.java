@@ -44,6 +44,16 @@ public class JpaAccountStore implements AccountStore {
         return account;
     }
 
+    /** CPT-21B : voir {@link AccountStore#restore}. */
+    @Override
+    public void restore(Account account) {
+        if (repository.findById(account.id()).isPresent()) {
+            throw new IllegalArgumentException("Compte déjà existant : " + account.id());
+        }
+        repository.save(new AccountEntity(account.id(), account.label(), account.status(),
+                account.initialBalance(), account.pivotDate(), account.pivotMode(), account.balanceAtPivotDate()));
+    }
+
     @Override
     public void rename(String id, String label) {
         AccountEntity entity = find(id);

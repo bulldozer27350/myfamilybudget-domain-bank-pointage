@@ -36,6 +36,19 @@ public interface AccountStore {
     /** Crée un nouveau compte actif et retourne son identifiant généré. */
     Account create(String label);
 
+    /**
+     * CPT-21B (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.8, dépôt
+     * MyFamilyBudget) : recrée un compte issu d'une sauvegarde, en conservant son identifiant, son
+     * libellé, son statut et ses réglages de solde. N'écrase jamais un compte existant.
+     *
+     * <p>Méthode par défaut (rétrocompatibilité binaire japicmp, même raison que {@link #findById}).
+     *
+     * @throws IllegalArgumentException si un compte porte déjà cet identifiant
+     */
+    default void restore(Account account) {
+        throw new UnsupportedOperationException("restore non supporte par cet adaptateur AccountStore");
+    }
+
     void rename(String id, String label);
 
     /** Bloque l'import (manuel et automatique) sans restreindre les autres opérations sur les transactions existantes. */

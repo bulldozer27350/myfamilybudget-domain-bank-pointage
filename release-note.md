@@ -14,6 +14,7 @@ Toutes les versions publiées de ce dépôt respectent la spécification [SemVer
 
 ### Changements par composant
 - **`bank-pointage-api`** :
+  - `AccountStore#restore(Account)` : recrée un compte d'une sauvegarde avec son identifiant (CPT-21B, méthode par défaut).
   - `BankTransactionPageReader.findTransactions(...)` accepte désormais les paramètres de filtrage/tri (`search`, `dateFilter`, `amountFilter`, `categoryFilter`, `sortBy`, `sortDir`).
   - Ajout de `EnableBankingSyncSettingsService`, `EnableBankingSyncSettings`, `EnableBankingSyncSettingsStore` et `EnableBankingConsentExpiredException` (EB-07, EB-08).
 - **`bank-pointage-core`** :

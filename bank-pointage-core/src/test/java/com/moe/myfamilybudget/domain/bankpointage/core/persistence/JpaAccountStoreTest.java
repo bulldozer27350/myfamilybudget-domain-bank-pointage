@@ -121,6 +121,25 @@ class JpaAccountStoreTest {
         assertThat(store.findById(null)).isEmpty();
     }
 
+    @Test
+    @DisplayName("CPT-21B : restore recrée un compte avec son identifiant et ses réglages de solde")
+    void testRestore() {
+        Account account = new Account("compte-restaure", "Compte joint", Account.STATUS_ACTIF,
+                new BigDecimal("10.00"), "2026-01-01", Account.PIVOT_MODE_MANUAL, new BigDecimal("20.00"));
+
+        store.restore(account);
+
+        assertThat(store.findAll()).containsExactly(account);
+    }
+
+    @Test
+    @DisplayName("CPT-21B : restore n'écrase jamais un compte existant")
+    void testRestoreExistingAccount() {
+        Account account = store.create("Compte joint");
+
+        assertThatThrownBy(() -> store.restore(account)).isInstanceOf(IllegalArgumentException.class);
+    }
+
     private static class InMemoryAccountRepository implements AccountRepository {
         private final List<AccountEntity> items = new ArrayList<>();
 
