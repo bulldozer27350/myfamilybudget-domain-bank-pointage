@@ -3,8 +3,8 @@
   "last_tag": "v2.0.0",
   "suggestion": "minor",
   "source": "japicmp",
-  "commit_based_guess": "patch",
-  "mismatch": true,
+  "commit_based_guess": "minor",
+  "mismatch": false,
   "modules": [
     {
       "module": "bank-pointage-api",
@@ -18,8 +18,24 @@
     }
   ],
   "commits_since_last_tag": [
+    "chore: met a jour version-suggestion.json (REL-050) [skip ci]",
+    "build(bank-pointage): bump minor version to 2.1.0-SNAPSHOT for multi-account support",
     "build(bank-pointage): reactiver le garde-fou japicmp apres la release majeure 2.0.0",
     "chore(bank-pointage): reprise du developpement en 2.0.1-SNAPSHOT apres release 2.0.0",
+    "feat(bank-pointage): CPT-21B restaurer un compte avec son identifiant",
+    "feat(bank-pointage): CPT-20B reglages de solde par compte (fondations)",
+    "fix(bank-pointage): CPT-12D scoper au compte la detection de doublon de la synchro Enable Banking",
+    "feat(bank-pointage): CPT-11B port d'ecriture ciblee des operations en attente par compte",
+    "feat(bank-pointage): CPT-11A port de lecture des operations en attente par compte",
+    "feat(bank-pointage): CPT-10 deplacer une transaction vers un autre compte",
+    "feat(bank-pointage): CPT-09 commentaire optionnel sur une transaction",
+    "feat(bank-pointage): CPT-07 association explicite d'un compte Enable Banking a un compte interne",
+    "feat(bank-pointage): CPT-07 rattacher les transactions importees a un compte",
+    "feat(bank-pointage): CPT-06 sauter la synchronisation Enable Banking d'un compte clos",
+    "feat(bank-pointage): CPT-04B filtre par compte sur la page de transactions",
+    "feat(bank-pointage): CPT-03 port AccountStore (creer/renommer/cloturer/rouvrir)",
+    "feat(bank-pointage): CPT-02 account_id sur transaction/operation en attente + backfill",
+    "feat(bank-pointage): CPT-01 table account vide (gestion de plusieurs comptes courants)",
     "docs: met a jour CHANGELOG.md (v2.0.0) [skip ci]",
     "chore: met a jour version-suggestion.json (REL-050) [skip ci]"
   ]
