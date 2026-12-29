@@ -4,6 +4,30 @@ Toutes les versions publiées de ce dépôt respectent la spécification [SemVer
 
 ---
 
+## [2.1.0-SNAPSHOT] - En cours
+
+### Type de release
+**Mineure** (nouvelles fonctionnalités rétro-compatibles — confirmé par le rapport japicmp, `suggestion: minor`)
+
+### Résumé
+Gestion de plusieurs comptes courants : création/renommage/clôture/réouverture d'un compte, rattachement des transactions importées et des opérations en attente à un compte, filtre par compte sur l'écran de transactions, déplacement d'une transaction vers un autre compte, réglages de solde par compte et restauration d'un compte à partir d'une sauvegarde.
+
+### Changements par composant
+- **`bank-pointage-api`** :
+  - `AccountStore` : nouveau port (`create`/`rename`/`close`/`reopen`) et `AccountStore#restore(Account)` pour recréer un compte d'une sauvegarde avec son identifiant (CPT-03, CPT-21B, méthode par défaut).
+  - Lecture et écriture ciblée des opérations en attente par compte (CPT-11A, CPT-11B).
+- **`bank-pointage-core`** :
+  - Ajout de la colonne `account_id` sur les transactions et les opérations en attente, avec backfill des données existantes (CPT-02).
+  - Rattachement des transactions importées à un compte et association explicite d'un compte Enable Banking à un compte interne (CPT-07).
+  - Filtre par compte sur la page de transactions (CPT-04B) et déplacement d'une transaction vers un autre compte (CPT-10).
+  - Synchronisation Enable Banking scopée au compte : détection de doublon par compte (CPT-12D) et compte clos ignoré lors de la synchronisation (CPT-06).
+  - Commentaire optionnel sur une transaction (CPT-09) et fondations des réglages de solde par compte (CPT-20B).
+
+### Rétro-compatibilité & Compatibilité binaire
+Aucune rupture : les ajouts ci-dessus sont additifs sur `bank-pointage-api`. Conformément à SemVer 2.0.0, le silo passe en version mineure `2.1.0`.
+
+---
+
 ## [2.0.0] - 2026-12-13
 
 ### Type de release
@@ -14,7 +38,6 @@ Toutes les versions publiées de ce dépôt respectent la spécification [SemVer
 
 ### Changements par composant
 - **`bank-pointage-api`** :
-  - `AccountStore#restore(Account)` : recrée un compte d'une sauvegarde avec son identifiant (CPT-21B, méthode par défaut).
   - `BankTransactionPageReader.findTransactions(...)` accepte désormais les paramètres de filtrage/tri (`search`, `dateFilter`, `amountFilter`, `categoryFilter`, `sortBy`, `sortDir`).
   - Ajout de `EnableBankingSyncSettingsService`, `EnableBankingSyncSettings`, `EnableBankingSyncSettingsStore` et `EnableBankingConsentExpiredException` (EB-07, EB-08).
 - **`bank-pointage-core`** :
