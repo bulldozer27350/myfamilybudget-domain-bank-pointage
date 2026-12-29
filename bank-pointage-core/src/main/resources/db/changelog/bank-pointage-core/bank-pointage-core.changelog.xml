@@ -412,7 +412,7 @@
 
     <!--
         CPT-20B (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.7, depot
-        MyFamilyBudget) : reglages de solde par compte -- solde initial (mode pivot automatique), date
+        MyFamilyBudget) : reglages de solde par compte : solde initial (mode pivot automatique), date
         pivot, mode pivot (auto/manual) et solde a la date de bascule (mode pivot manuel), voir la
         javadoc du modele Account. Quatre colonnes additives nullables, sans backfill : la reprise
         unique des reglages globaux actuels de Tresorerie (TresorerieSettingsModel, depot
@@ -426,6 +426,17 @@
             <column name="pivot_date" type="VARCHAR(10)"/>
             <column name="pivot_mode" type="VARCHAR(16)"/>
             <column name="balance_at_pivot_date" type="DECIMAL(19,2)"/>
+        </addColumn>
+    </changeSet>
+
+    <!--
+        CPT-09 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4, depot
+        MyFamilyBudget) : commentaire optionnel (texte libre) sur une transaction bancaire.
+        Colonne additive nullable, aucun backfill necessaire.
+    -->
+    <changeSet author="CPT-09" id="cpt-09-bank-transaction-comment">
+        <addColumn tableName="bank_transaction">
+            <column name="comment" type="TEXT"/>
         </addColumn>
     </changeSet>
 
