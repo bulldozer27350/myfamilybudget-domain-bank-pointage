@@ -7,6 +7,8 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import org.springframework.data.domain.Persistable;
 
 /**
@@ -59,6 +61,7 @@ public class BankTransactionEntity implements Persistable<String> {
      * ({@link BankRelationalMapper} le porte dans les deux sens) : pas de préservation particulière
      * nécessaire à travers {@link JpaBankStore#rewrite}.
      */
+    @JdbcTypeCode(SqlTypes.LONG32VARCHAR)
     @Column(name = "comment")
     private String comment;
 
