@@ -303,4 +303,130 @@
         </createTable>
     </changeSet>
 
+    <!--
+        CPT-01 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, depot MyFamilyBudget,
+        branche feature/comptes-courants-multiples) : premiere etape du chantier de gestion de
+        plusieurs comptes courants. Table vide, additive, aucune colonne existante touchee, aucun code
+        applicatif ne la consomme a ce stade (pas d'entite JPA, pas de port AccountStore dans ce patch -
+        voir CPT-03). Statut a deux valeurs possibles, ACTIF ou CLOS (voir section 3.2 du document 35) ;
+        stocke en VARCHAR plutot qu'un type enumere SQL pour rester portable Postgres/H2, comme le reste
+        de ce changelog (cf. bank_pending_operation.status, bank_pending_operation.type). Identifiant en
+        VARCHAR(64), meme convention que bank_transaction.id et consorts (UUID tronque genere cote Java).
+    -->
+    <changeSet author="CPT-01" id="cpt-01-account">
+        <createTable tableName="account">
+            <column name="id" type="VARCHAR(64)">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="account_pkey"/>
+            </column>
+            <column name="label" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="VARCHAR(16)" defaultValue="ACTIF">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <!--
+        CPT-02 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, depot MyFamilyBudget,
+        branche feature/comptes-courants-multiples) : rattachement des transactions et des operations
+        en attente existantes a un compte. account_id reste nullable (et non pas renseigne de force sur
+        toutes les lignes futures par une contrainte NOT NULL) : une installation neuve, sans aucune
+        transaction existante, n'a pas besoin qu'un compte "Compte principal" soit cree arbitrairement a
+        sa place - c'est a l'utilisateur de creer son premier compte depuis la vue Import (CPT-04/CPT-05).
+
+        bank_matching_link_tx (table de jointure vers bank_transaction via tx_id) n'est volontairement
+        pas concernee par cette colonne : account_id y serait une donnee derivee de
+        bank_transaction.account_id via tx_id, redondante et risquant de se desynchroniser silencieusement
+        le jour ou une transaction est deplacee vers un autre compte (CPT-10 : "Deplacer vers un autre
+        compte"). Le join sur bank_transaction suffit la ou cette information est necessaire.
+    -->
+    <changeSet author="CPT-02" id="cpt-02-account-id-columns">
+        <addColumn tableName="bank_transaction">
+            <column name="account_id" type="VARCHAR(64)">
+                <constraints nullable="true"
+                             foreignKeyName="bank_transaction_account_fkey"
+                             references="account(id)"/>
+            </column>
+        </addColumn>
+        <createIndex indexName="bank_transaction_account_id_idx" tableName="bank_transaction">
+            <column name="account_id"/>
+        </createIndex>
+        <addColumn tableName="bank_pending_operation">
+            <column name="account_id" type="VARCHAR(64)">
+                <constraints nullable="true"
+                             foreignKeyName="bank_pending_operation_account_fkey"
+                             references="account(id)"/>
+            </column>
+        </addColumn>
+        <createIndex indexName="bank_pending_operation_account_id_idx" tableName="bank_pending_operation">
+            <column name="account_id"/>
+        </createIndex>
+    </changeSet>
+
+    <!--
+        Backfill : cree le compte "Compte principal" (id fixe, pas d'UUID - coherent avec les autres
+        identifiants "singleton" de ce changelog, cf. enable_banking_sync_settings.id=1) uniquement s'il
+        existe deja au moins une transaction ou une operation en attente, puis y rattache toutes les
+        lignes existantes de ces deux tables dont account_id est encore NULL. Idempotent par construction
+        de Liquibase (changeSet execute une seule fois par base) ; la clause WHERE EXISTS evite en plus de
+        creer un compte "fantome" sur une installation neuve sans aucune donnee a migrer.
+    -->
+    <changeSet author="CPT-02" id="cpt-02-backfill-compte-principal">
+        <sql>
+            INSERT INTO account (id, label, status)
+            SELECT 'compte-principal', 'Compte principal', 'ACTIF'
+            WHERE EXISTS (SELECT 1 FROM bank_transaction)
+               OR EXISTS (SELECT 1 FROM bank_pending_operation);
+
+            UPDATE bank_transaction SET account_id = 'compte-principal' WHERE account_id IS NULL;
+            UPDATE bank_pending_operation SET account_id = 'compte-principal' WHERE account_id IS NULL;
+        </sql>
+    </changeSet>
+
+    <!--
+        CPT-07, reste a faire (back/doc/architecture/35-backlog-comptes-courants-multiples.md, depot
+        MyFamilyBudget, branche feature/comptes-courants-multiples) : association explicite d'un compte
+        Enable Banking (identifie par son libelle, jamais par son uid technique - cf. commentaire de
+        BankConnectionApiServiceImpl#getBankConnectionStatus, depot MyFamilyBudget, "ne jamais exposer les
+        uid techniques a l'IHM") a un compte courant interne existant, independamment de toute egalite de
+        libelle. Complete, sans le remplacer, le rapprochement par libelle de CPT-06
+        (DefaultEnableBankingSyncService#resolveAccount) : consulte en priorite, utile quand le libelle
+        fourni par la banque ne correspond a aucun compte interne (ex. premiere synchronisation d'un compte
+        jamais declare cote ecran de gestion des comptes). eb_label est la cle primaire : un libelle Enable
+        Banking donne ne peut etre associe qu'a un seul compte interne a la fois ; re-associer le meme
+        libelle remplace l'association precedente (voir JpaEnableBankingAccountLinkStore#link, upsert).
+    -->
+    <changeSet author="CPT-07" id="cpt-07-enable-banking-account-link">
+        <createTable tableName="enable_banking_account_link">
+            <column name="eb_label" type="VARCHAR(255)">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="enable_banking_account_link_pkey"/>
+            </column>
+            <column name="account_id" type="VARCHAR(64)">
+                <constraints nullable="false"
+                             foreignKeyName="enable_banking_account_link_account_fkey"
+                             references="account(id)"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <!--
+        CPT-20B (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.7, depot
+        MyFamilyBudget) : reglages de solde par compte -- solde initial (mode pivot automatique), date
+        pivot, mode pivot (auto/manual) et solde a la date de bascule (mode pivot manuel), voir la
+        javadoc du modele Account. Quatre colonnes additives nullables, sans backfill : la reprise
+        unique des reglages globaux actuels de Tresorerie (TresorerieSettingsModel, depot
+        myfamilybudget-domain-treasury, inchange par ce chantier) sur le "Compte principal" est du
+        ressort de MyFamilyBudget (CPT-20C), pas de ce changelog, qui n'a aucune visibilite sur un
+        autre silo.
+    -->
+    <changeSet author="CPT-20B" id="cpt-20b-reglages-solde-par-compte">
+        <addColumn tableName="account">
+            <column name="initial_balance" type="DECIMAL(19,2)"/>
+            <column name="pivot_date" type="VARCHAR(10)"/>
+            <column name="pivot_mode" type="VARCHAR(16)"/>
+            <column name="balance_at_pivot_date" type="DECIMAL(19,2)"/>
+        </addColumn>
+    </changeSet>
+
 </databaseChangeLog>

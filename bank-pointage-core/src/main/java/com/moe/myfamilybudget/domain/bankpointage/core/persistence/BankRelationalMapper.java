@@ -93,7 +93,8 @@ public final class BankRelationalMapper {
             List<BankTransactionSplitEntity> splits) {
         return new BankImportModel.BankTransactionModel(entity.getId(), entity.getTransactionDate(),
                 entity.getLabel(), entity.getType(), entity.getAmount(), entity.getCategoryId(),
-                splits.stream().map(BankRelationalMapper::toTransactionSplitModel).toList());
+                splits.stream().map(BankRelationalMapper::toTransactionSplitModel).toList(),
+                entity.getComment());
     }
 
     private static BankImportModel.BankTransactionSplitModel toTransactionSplitModel(
@@ -102,7 +103,12 @@ public final class BankRelationalMapper {
                 entity.getAmount(), entity.getLabel());
     }
 
-    private static BankImportModel.PendingOperationModel toPendingOperationModel(BankPendingOperationEntity entity,
+    /**
+     * CPT-11A (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.5) : rendue
+     * publique (comme {@link #toTransactionModel} pour {@code CPT-10}) pour être réutilisée par
+     * {@link JpaBankStore#findPendingOperationsByAccount}, sans dupliquer la conversion entité -> modèle.
+     */
+    public static BankImportModel.PendingOperationModel toPendingOperationModel(BankPendingOperationEntity entity,
             List<BankPendingOperationSplitEntity> splits) {
         return new BankImportModel.PendingOperationModel(entity.getId(), entity.getOperationDate(),
                 entity.getExpectedDate(), entity.getType(), entity.getRefNumber(), entity.getLabel(),
@@ -154,7 +160,7 @@ public final class BankRelationalMapper {
             List<BankImportModel.BankTransactionModel> transactions) {
         return transactions.stream()
                 .map(tx -> new BankTransactionEntity(tx.id(), tx.date(), tx.label(), tx.type(), tx.amount(),
-                        blankToNull(tx.categoryId())))
+                        blankToNull(tx.categoryId()), tx.comment()))
                 .toList();
     }
 

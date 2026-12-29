@@ -41,17 +41,45 @@ public class BankTransactionEntity implements Persistable<String> {
     @Column(name = "category_id")
     private String categoryId;
 
+    /**
+     * CPT-02/CPT-04B (back/doc/architecture/35-backlog-comptes-courants-multiples.md, dépôt
+     * MyFamilyBudget). Volontairement absent de {@code BankImportModel.BankTransactionModel} et donc
+     * de {@link BankRelationalMapper#toTransactionEntities}, qui ne le connaît pas : le modèle
+     * complet (chargé/réécrit par {@link JpaBankStore#getBankImport()}/{@code updateBankImport}) ne
+     * porte pas encore le compte. {@link JpaBankStore#rewrite} préserve explicitement cette colonne à
+     * travers chaque réécriture complète, via ce setter, pour ne pas la perdre au premier
+     * enregistrement venu (catégorisation, règle...) après le backfill de CPT-02.
+     */
+    @Column(name = "account_id")
+    private String accountId;
+
+    /**
+     * CPT-09 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4) : à la
+     * différence de {@link #accountId}, ce champ fait partie de {@code BankImportModel.BankTransactionModel}
+     * ({@link BankRelationalMapper} le porte dans les deux sens) : pas de préservation particulière
+     * nécessaire à travers {@link JpaBankStore#rewrite}.
+     */
+    @Column(name = "comment")
+    private String comment;
+
     public BankTransactionEntity() {
     }
 
     public BankTransactionEntity(String id, String transactionDate, String label, String type,
             BigDecimal amount, String categoryId) {
+        this(id, transactionDate, label, type, amount, categoryId, null);
+    }
+
+    /** CPT-09 : avec commentaire explicite. */
+    public BankTransactionEntity(String id, String transactionDate, String label, String type,
+            BigDecimal amount, String categoryId, String comment) {
         this.id = id;
         this.transactionDate = transactionDate;
         this.label = label;
         this.type = type;
         this.amount = amount;
         this.categoryId = categoryId;
+        this.comment = comment;
     }
 
     public String getId() {
@@ -82,5 +110,17 @@ public class BankTransactionEntity implements Persistable<String> {
 
     public String getCategoryId() {
         return categoryId;
+    }
+
+    public String getAccountId() {
+        return accountId;
+    }
+
+    public void setAccountId(String accountId) {
+        this.accountId = accountId;
+    }
+
+    public String getComment() {
+        return comment;
     }
 }

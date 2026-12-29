@@ -36,4 +36,44 @@ public interface BankWriter {
         throw new UnsupportedOperationException(
                 "replaceMatchingForMonth non supporte par cet adaptateur BankWriter : utiliser updateBankImport");
     }
+
+    /**
+     * CPT-07 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, dépôt MyFamilyBudget) :
+     * rattache les transactions désignées au compte courant {@code accountId}, sans toucher au reste
+     * du silo (catégorie, ventilation, rapprochement...). Destinée à être appelée juste après un import
+     * (manuel ou Enable Banking) pour les identifiants des transactions nouvellement créées, le modèle
+     * {@link BankImportModel.BankTransactionModel} ne portant pas lui-même de notion de compte (voir le
+     * commentaire de {@code JpaBankStore#rewrite}).
+     *
+     * <p>Methode par defaut (retrocompatibilite binaire japicmp, meme raison que
+     * {@link #replaceMatchingForMonth}) : tout adaptateur de {@link BankWriter} qui ne la surcharge pas
+     * continue de compiler, mais léve si elle est appelée.
+     *
+     * @param transactionIds identifiants des transactions à rattacher ; {@code null} ou vide : aucun effet
+     * @param accountId      identifiant du compte cible
+     */
+    default void assignAccountToTransactions(List<String> transactionIds, String accountId) {
+        throw new UnsupportedOperationException(
+                "assignAccountToTransactions non supporte par cet adaptateur BankWriter");
+    }
+
+    /**
+     * CPT-11B (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.5) :
+     * rattache les operations en attente designees au compte courant {@code accountId}, meme
+     * principe que {@link #assignAccountToTransactions} (CPT-07) cote transactions. A la difference
+     * du deplacement d'une transaction (CPT-10), aucune detection de doublon n'est relancee ici :
+     * absente du besoin de reaffectation (section 3.5 du document).
+     *
+     * <p>Methode par defaut (retrocompatibilite binaire japicmp, meme raison que
+     * {@link #assignAccountToTransactions}) : tout adaptateur de {@link BankWriter} qui ne la
+     * surcharge pas continue de compiler, mais léve si elle est appelée.
+     *
+     * @param pendingOperationIds identifiants des operations en attente a rattacher ; {@code null} ou
+     *                            vide : aucun effet
+     * @param accountId           identifiant du compte cible
+     */
+    default void assignAccountToPendingOperations(List<String> pendingOperationIds, String accountId) {
+        throw new UnsupportedOperationException(
+                "assignAccountToPendingOperations non supporte par cet adaptateur BankWriter");
+    }
 }
