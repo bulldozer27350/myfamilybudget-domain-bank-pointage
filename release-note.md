@@ -4,7 +4,7 @@ Toutes les versions publiées de ce dépôt respectent la spécification [SemVer
 
 ---
 
-## [2.0.0-SNAPSHOT] - En cours
+## [2.0.0] - 2026-12-13
 
 ### Type de release
 **Majeure** (rupture d'API assumée sur `bank-pointage-api`)
