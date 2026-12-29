@@ -117,8 +117,7 @@
                     <configuration>
                         <parameter>
                             <onlyModified>true</onlyModified>
-                            <!-- Temporairement a false pour la montee majeure 2.0.0 (rupture assumee sur BankTransactionPageReader) ; a repasser a true apres release 2.0.0. -->
-                            <breakBuildOnBinaryIncompatibleModifications>false</breakBuildOnBinaryIncompatibleModifications>
+                            <breakBuildOnBinaryIncompatibleModifications>true</breakBuildOnBinaryIncompatibleModifications>
                             <ignoreMissingClasses>true</ignoreMissingClasses>
                         </parameter>
                     </configuration>
