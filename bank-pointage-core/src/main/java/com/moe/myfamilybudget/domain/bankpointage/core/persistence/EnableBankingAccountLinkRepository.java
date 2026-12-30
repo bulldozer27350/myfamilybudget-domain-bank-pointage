@@ -8,7 +8,7 @@ import org.springframework.stereotype.Repository;
 
 /** Repository de {@link EnableBankingAccountLinkEntity} (CPT-07). */
 @Repository
-public interface EnableBankingAccountLinkRepository extends JpaRepository<EnableBankingAccountLinkEntity, String> {
+public interface EnableBankingAccountLinkRepository extends JpaRepository<EnableBankingAccountLinkEntity, Long> {
 
-    Optional<EnableBankingAccountLinkEntity> findByWorkspaceIdAndEnableBankingLabel(UUID workspaceId, String enableBankingLabel);
+    Optional<EnableBankingAccountLinkEntity> findByWorkspaceIdAndEbLabel(UUID workspaceId, String ebLabel);
 }

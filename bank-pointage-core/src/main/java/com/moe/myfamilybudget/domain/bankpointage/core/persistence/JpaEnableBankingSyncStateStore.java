@@ -32,8 +32,14 @@ public class JpaEnableBankingSyncStateStore implements EnableBankingSyncStateSto
     @Override
     public void save(String accountUid, String lastBookingDate, Instant lastSyncAt) {
         UUID workspaceId = WorkspaceContext.requireCurrentWorkspaceId();
-        EnableBankingSyncStateEntity entity = new EnableBankingSyncStateEntity(accountUid, lastBookingDate, lastSyncAt);
-        entity.setWorkspaceId(workspaceId);
+        EnableBankingSyncStateEntity entity = repository.findByWorkspaceIdAndAccountUid(workspaceId, accountUid)
+                .orElseGet(() -> {
+                    EnableBankingSyncStateEntity created = new EnableBankingSyncStateEntity(accountUid, lastBookingDate, lastSyncAt);
+                    created.setWorkspaceId(workspaceId);
+                    return created;
+                });
+        entity.setLastBookingDate(lastBookingDate);
+        entity.setLastSyncAt(lastSyncAt);
         repository.save(entity);
     }
 }

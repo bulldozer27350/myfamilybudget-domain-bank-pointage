@@ -36,13 +36,16 @@ public class JpaEnableBankingSyncSettingsStore implements EnableBankingSyncSetti
     @Override
     public void save(EnableBankingSyncSettings settings) {
         UUID workspaceId = WorkspaceContext.requireCurrentWorkspaceId();
-        EnableBankingSyncSettingsEntity entity = new EnableBankingSyncSettingsEntity(
-                SINGLETON_ID,
-                settings.syncOnStartup(),
-                settings.periodicSyncEnabled(),
-                settings.periodicSyncIntervalHours(),
-                settings.consentExpiresAt());
-        entity.setWorkspaceId(workspaceId);
+        EnableBankingSyncSettingsEntity entity = repository.findFirstByWorkspaceId(workspaceId)
+                .orElseGet(() -> {
+                    EnableBankingSyncSettingsEntity created = new EnableBankingSyncSettingsEntity();
+                    created.setWorkspaceId(workspaceId);
+                    return created;
+                });
+        entity.setSyncOnStartup(settings.syncOnStartup());
+        entity.setPeriodicSyncEnabled(settings.periodicSyncEnabled());
+        entity.setPeriodicSyncIntervalHours(settings.periodicSyncIntervalHours());
+        entity.setConsentExpiresAt(settings.consentExpiresAt());
         repository.save(entity);
     }
 }

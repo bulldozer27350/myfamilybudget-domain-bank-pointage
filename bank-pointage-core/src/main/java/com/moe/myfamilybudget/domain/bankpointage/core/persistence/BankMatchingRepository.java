@@ -9,7 +9,7 @@ import org.springframework.stereotype.Repository;
 
 /** Repository de `BankMatchingEntity`, etape 3 de la migration relationnelle de l'import bancaire. */
 @Repository
-public interface BankMatchingRepository extends JpaRepository<BankMatchingEntity, String> {
+public interface BankMatchingRepository extends JpaRepository<BankMatchingEntity, Long> {
 
     List<BankMatchingEntity> findAllByWorkspaceId(UUID workspaceId);
 

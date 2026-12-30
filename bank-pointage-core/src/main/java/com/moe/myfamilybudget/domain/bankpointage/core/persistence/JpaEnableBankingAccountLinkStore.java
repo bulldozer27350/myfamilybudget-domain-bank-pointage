@@ -24,15 +24,20 @@ public class JpaEnableBankingAccountLinkStore implements EnableBankingAccountLin
             return Optional.empty();
         }
         UUID workspaceId = WorkspaceContext.requireCurrentWorkspaceId();
-        return repository.findByWorkspaceIdAndEnableBankingLabel(workspaceId, enableBankingLabel)
+        return repository.findByWorkspaceIdAndEbLabel(workspaceId, enableBankingLabel)
                 .map(EnableBankingAccountLinkEntity::getAccountId);
     }
 
     @Override
     public void link(String enableBankingLabel, String accountId) {
         UUID workspaceId = WorkspaceContext.requireCurrentWorkspaceId();
-        EnableBankingAccountLinkEntity entity = new EnableBankingAccountLinkEntity(enableBankingLabel, accountId);
-        entity.setWorkspaceId(workspaceId);
+        EnableBankingAccountLinkEntity entity = repository.findByWorkspaceIdAndEbLabel(workspaceId, enableBankingLabel)
+                .orElseGet(() -> {
+                    EnableBankingAccountLinkEntity created = new EnableBankingAccountLinkEntity(enableBankingLabel, accountId);
+                    created.setWorkspaceId(workspaceId);
+                    return created;
+                });
+        entity.setAccountId(accountId);
         repository.save(entity);
     }
 }

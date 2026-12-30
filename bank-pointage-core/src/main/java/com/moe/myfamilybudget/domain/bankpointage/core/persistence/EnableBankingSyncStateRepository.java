@@ -8,7 +8,7 @@ import org.springframework.stereotype.Repository;
 
 
 @Repository
-public interface EnableBankingSyncStateRepository extends JpaRepository<EnableBankingSyncStateEntity, String> {
+public interface EnableBankingSyncStateRepository extends JpaRepository<EnableBankingSyncStateEntity, Long> {
 
     Optional<EnableBankingSyncStateEntity> findByWorkspaceIdAndAccountUid(UUID workspaceId, String accountUid);
 }

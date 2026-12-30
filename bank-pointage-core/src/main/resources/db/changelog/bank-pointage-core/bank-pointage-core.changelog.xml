@@ -611,4 +611,58 @@
         </sql>
     </changeSet>
 
+    <!--
+        Migration multi-Workspace des 5 cles primaires mono-colonne / singletons :
+        PostgreSQL ne filtre pas les contraintes PRIMARY KEY par RLS. Chaque table bascule vers
+        une cle primaire surrogate `id` (BIGINT auto-increment) combinee a une contrainte UNIQUE
+        portant `workspace_id`.
+    -->
+    <changeSet author="epic-08-pk" id="bank-pointage-core-workspace-unique-pks">
+        <addUniqueConstraint tableName="bank_column_mapping"
+                             columnNames="workspace_id"
+                             constraintName="uq_bank_column_mapping_workspace"/>
+        <addAutoIncrement tableName="bank_column_mapping" columnName="id" columnDataType="BIGINT"/>
+
+        <addUniqueConstraint tableName="enable_banking_sync_settings"
+                             columnNames="workspace_id"
+                             constraintName="uq_enable_banking_sync_settings_workspace"/>
+        <addAutoIncrement tableName="enable_banking_sync_settings" columnName="id" columnDataType="BIGINT"/>
+
+        <dropPrimaryKey tableName="enable_banking_account_link" constraintName="enable_banking_account_link_pkey"/>
+        <addColumn tableName="enable_banking_account_link">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="enable_banking_account_link_pkey"/>
+            </column>
+        </addColumn>
+        <addUniqueConstraint tableName="enable_banking_account_link"
+                             columnNames="workspace_id, eb_label"
+                             constraintName="uq_eb_account_link_workspace_label"/>
+
+        <dropPrimaryKey tableName="enable_banking_sync_state" constraintName="enable_banking_sync_state_pkey"/>
+        <addColumn tableName="enable_banking_sync_state">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="enable_banking_sync_state_pkey"/>
+            </column>
+        </addColumn>
+        <addUniqueConstraint tableName="enable_banking_sync_state"
+                             columnNames="workspace_id, account_uid"
+                             constraintName="uq_eb_sync_state_workspace_uid"/>
+
+        <dropForeignKeyConstraint baseTableName="bank_matching_link" constraintName="bank_matching_link_month_fkey"/>
+        <dropPrimaryKey tableName="bank_matching" constraintName="bank_matching_pkey"/>
+        <addColumn tableName="bank_matching">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="bank_matching_pkey"/>
+            </column>
+        </addColumn>
+        <addUniqueConstraint tableName="bank_matching"
+                             columnNames="workspace_id, matching_month"
+                             constraintName="uq_bank_matching_workspace_month"/>
+        <addForeignKeyConstraint baseTableName="bank_matching_link"
+                                 baseColumnNames="workspace_id, matching_month"
+                                 constraintName="bank_matching_link_workspace_month_fkey"
+                                 referencedTableName="bank_matching"
+                                 referencedColumnNames="workspace_id, matching_month"/>
+    </changeSet>
+
 </databaseChangeLog>
