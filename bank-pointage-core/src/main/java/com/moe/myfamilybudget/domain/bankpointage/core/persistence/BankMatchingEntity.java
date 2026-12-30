@@ -1,5 +1,7 @@
 package com.moe.myfamilybudget.domain.bankpointage.core.persistence;
 
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceScopedEntity;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -7,10 +9,10 @@ import jakarta.persistence.Table;
 
 import org.springframework.data.domain.Persistable;
 
-/** Mois de rapprochement bancaire ({@code AAAA-MM}), étape 3 de la migration relationnelle (bank-reloc-core-8). */
+/** Mois de rapprochement bancaire ({@code AAAA-MM}), Ã©tape 3 de la migration relationnelle (bank-reloc-core-8). */
 @Entity
 @Table(name = "bank_matching")
-public class BankMatchingEntity implements Persistable<String> {
+public class BankMatchingEntity extends WorkspaceScopedEntity implements Persistable<String> {
 
     @Id
     @Column(name = "matching_month")
@@ -27,7 +29,7 @@ public class BankMatchingEntity implements Persistable<String> {
         return month;
     }
 
-    /** Identifiant {@link Persistable} : {@code month} est la clé primaire de cette entité. */
+    /** Identifiant {@link Persistable} : {@code month} est la clÃ© primaire de cette entitÃ©. */
     @Override
     public String getId() {
         return month;

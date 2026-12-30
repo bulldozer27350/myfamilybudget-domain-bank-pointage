@@ -1,5 +1,7 @@
 package com.moe.myfamilybudget.domain.bankpointage.core.persistence;
 
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceScopedEntity;
+
 import java.math.BigDecimal;
 
 import jakarta.persistence.Column;
@@ -9,10 +11,10 @@ import jakarta.persistence.Table;
 
 import org.springframework.data.domain.Persistable;
 
-/** Répartition d'une transaction bancaire sur plusieurs catégories, étape 3 (bank-reloc-core-5). */
+/** RÃ©partition d'une transaction bancaire sur plusieurs catÃ©gories, Ã©tape 3 (bank-reloc-core-5). */
 @Entity
 @Table(name = "bank_transaction_split")
-public class BankTransactionSplitEntity implements Persistable<String> {
+public class BankTransactionSplitEntity extends WorkspaceScopedEntity implements Persistable<String> {
 
     @Id
     @Column(name = "id")

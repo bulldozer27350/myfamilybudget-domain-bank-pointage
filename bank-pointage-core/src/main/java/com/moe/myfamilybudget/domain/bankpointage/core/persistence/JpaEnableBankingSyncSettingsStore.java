@@ -1,7 +1,10 @@
 package com.moe.myfamilybudget.domain.bankpointage.core.persistence;
 
+import java.util.UUID;
+
 import com.moe.myfamilybudget.domain.bankpointage.model.EnableBankingSyncSettings;
 import com.moe.myfamilybudget.domain.bankpointage.port.EnableBankingSyncSettingsStore;
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceContext;
 import org.springframework.stereotype.Component;
 
 /**
@@ -20,7 +23,8 @@ public class JpaEnableBankingSyncSettingsStore implements EnableBankingSyncSetti
 
     @Override
     public EnableBankingSyncSettings load() {
-        return repository.findById(SINGLETON_ID)
+        UUID workspaceId = WorkspaceContext.requireCurrentWorkspaceId();
+        return repository.findFirstByWorkspaceId(workspaceId)
                 .map(e -> new EnableBankingSyncSettings(
                         e.isSyncOnStartup(),
                         e.isPeriodicSyncEnabled(),
@@ -31,11 +35,14 @@ public class JpaEnableBankingSyncSettingsStore implements EnableBankingSyncSetti
 
     @Override
     public void save(EnableBankingSyncSettings settings) {
-        repository.save(new EnableBankingSyncSettingsEntity(
+        UUID workspaceId = WorkspaceContext.requireCurrentWorkspaceId();
+        EnableBankingSyncSettingsEntity entity = new EnableBankingSyncSettingsEntity(
                 SINGLETON_ID,
                 settings.syncOnStartup(),
                 settings.periodicSyncEnabled(),
                 settings.periodicSyncIntervalHours(),
-                settings.consentExpiresAt()));
+                settings.consentExpiresAt());
+        entity.setWorkspaceId(workspaceId);
+        repository.save(entity);
     }
 }

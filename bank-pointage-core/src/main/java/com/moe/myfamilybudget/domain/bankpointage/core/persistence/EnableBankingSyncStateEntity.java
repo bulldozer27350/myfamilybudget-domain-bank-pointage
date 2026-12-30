@@ -1,5 +1,7 @@
 package com.moe.myfamilybudget.domain.bankpointage.core.persistence;
 
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceScopedEntity;
+
 import java.time.Instant;
 
 import jakarta.persistence.Column;
@@ -8,13 +10,13 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * État de synchronisation Enable Banking pour un compte (une ligne par {@code account_uid}) :
- * date de la dernière transaction importée, pour ne récupérer que les nouveautés lors des
+ * Ã‰tat de synchronisation Enable Banking pour un compte (une ligne par {@code account_uid}) :
+ * date de la derniÃ¨re transaction importÃ©e, pour ne rÃ©cupÃ©rer que les nouveautÃ©s lors des
  * synchronisations suivantes.
  */
 @Entity
 @Table(name = "enable_banking_sync_state")
-public class EnableBankingSyncStateEntity {
+public class EnableBankingSyncStateEntity extends WorkspaceScopedEntity {
 
     @Id
     @Column(name = "account_uid", length = 64)

@@ -6,9 +6,11 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.context.ApplicationEventPublisher;
 
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportModel;
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -22,6 +24,7 @@ import static org.mockito.Mockito.when;
  * {@link JpaBankStore#findPendingOperationsByAccount} alimente la vérification avant réaffectation
  * (CPT-11C) et la répartition par compte de la vue Pointage (CPT-12A).
  */
+@ExtendWith(JpaAccountStoreTest.WorkspaceExtension.class)
 class JpaBankStoreFindPendingOperationsByAccountTest {
 
     private BankColumnMappingRepository columnMappingRepository;
@@ -61,7 +64,7 @@ class JpaBankStoreFindPendingOperationsByAccountTest {
         BankPendingOperationEntity op = new BankPendingOperationEntity("op-1", "2026-01-15", "2026-01-20", "cheque",
                 "", "LOYER", new BigDecimal("-650.00"), null, "pending", null, null, "", "");
         op.setAccountId("compte-a");
-        when(pendingOperationRepository.findByAccountId("compte-a")).thenReturn(List.of(op));
+        when(pendingOperationRepository.findByWorkspaceIdAndAccountId(WorkspaceContext.SINGLE_USER_WORKSPACE_ID, "compte-a")).thenReturn(List.of(op));
         when(pendingOperationSplitRepository.findByPendingOperationIdIn(List.of("op-1"))).thenReturn(List.of());
 
         List<BankImportModel.PendingOperationModel> result = store.findPendingOperationsByAccount("compte-a");
@@ -84,12 +87,12 @@ class JpaBankStoreFindPendingOperationsByAccountTest {
     @Test
     @DisplayName("findPendingOperationsByAccount renvoie une liste vide si le compte n'a aucune operation en attente")
     void testNoPendingOperationsForAccount() {
-        when(pendingOperationRepository.findByAccountId("compte-vide")).thenReturn(List.of());
+        when(pendingOperationRepository.findByWorkspaceIdAndAccountId(WorkspaceContext.SINGLE_USER_WORKSPACE_ID, "compte-vide")).thenReturn(List.of());
 
         List<BankImportModel.PendingOperationModel> result = store.findPendingOperationsByAccount("compte-vide");
 
         assertThat(result).isEmpty();
-        verify(pendingOperationRepository, never()).findByAccountId("autre");
+        verify(pendingOperationRepository, never()).findByWorkspaceIdAndAccountId(WorkspaceContext.SINGLE_USER_WORKSPACE_ID, "autre");
         verifyNoInteractions(pendingOperationSplitRepository);
     }
 }

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import jakarta.persistence.EntityManager;
@@ -24,6 +25,7 @@ import com.moe.myfamilybudget.domain.bankpointage.port.BankReader;
 import com.moe.myfamilybudget.domain.bankpointage.port.BankSnapshotWriter;
 import com.moe.myfamilybudget.domain.bankpointage.port.BankTransactionPageReader;
 import com.moe.myfamilybudget.domain.bankpointage.port.BankWriter;
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceContext;
 
 /**
  * Adaptateur JPA du silo Banque/Pointage : implemente {@link BankReader}, {@link BankWriter} et
@@ -110,19 +112,20 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
 
     @Override
     public BankImportModel getBankImport() {
-        BankColumnMappingEntity mapping = columnMappingRepository.findById(BankColumnMappingEntity.SINGLETON_ID)
+        UUID workspaceId = WorkspaceContext.requireCurrentWorkspaceId();
+        BankColumnMappingEntity mapping = columnMappingRepository.findFirstByWorkspaceId(workspaceId)
                 .orElse(null);
         return BankRelationalMapper.toModel(
                 mapping,
-                categoryRepository.findAll(),
-                ruleRepository.findAll(),
-                transactionRepository.findAll(),
-                transactionSplitRepository.findAll(),
-                pendingOperationRepository.findAll(),
-                pendingOperationSplitRepository.findAll(),
-                matchingRepository.findAll(),
-                matchingLinkRepository.findAll(),
-                matchingLinkTxRepository.findAll());
+                categoryRepository.findAllByWorkspaceId(workspaceId),
+                ruleRepository.findAllByWorkspaceId(workspaceId),
+                transactionRepository.findAllByWorkspaceId(workspaceId),
+                transactionSplitRepository.findAllByWorkspaceId(workspaceId),
+                pendingOperationRepository.findAllByWorkspaceId(workspaceId),
+                pendingOperationSplitRepository.findAllByWorkspaceId(workspaceId),
+                matchingRepository.findAllByWorkspaceId(workspaceId),
+                matchingLinkRepository.findAllByWorkspaceId(workspaceId),
+                matchingLinkTxRepository.findAllByWorkspaceId(workspaceId));
     }
 
     /**
@@ -136,7 +139,8 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
         if (accountId == null || accountId.isBlank()) {
             return List.of();
         }
-        List<BankTransactionEntity> entities = transactionRepository.findByAccountId(accountId);
+        UUID workspaceId = WorkspaceContext.requireCurrentWorkspaceId();
+        List<BankTransactionEntity> entities = transactionRepository.findByWorkspaceIdAndAccountId(workspaceId, accountId);
         if (entities.isEmpty()) {
             return List.of();
         }
@@ -160,7 +164,8 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
         if (accountId == null || accountId.isBlank()) {
             return List.of();
         }
-        List<BankPendingOperationEntity> entities = pendingOperationRepository.findByAccountId(accountId);
+        UUID workspaceId = WorkspaceContext.requireCurrentWorkspaceId();
+        List<BankPendingOperationEntity> entities = pendingOperationRepository.findByWorkspaceIdAndAccountId(workspaceId, accountId);
         if (entities.isEmpty()) {
             return List.of();
         }
@@ -215,7 +220,8 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
                 ? null
                 : categoryFilter.trim();
         String normalizedAccountId = (accountId == null || accountId.isBlank()) ? null : accountId.trim();
-        Page<BankTransactionEntity> entityPage = transactionRepository.search(categorized, normalizedSearch,
+        UUID workspaceId = WorkspaceContext.requireCurrentWorkspaceId();
+        Page<BankTransactionEntity> entityPage = transactionRepository.search(workspaceId, categorized, normalizedSearch,
                 normalizedDateFilter, normalizedAmountFilter, normalizedCategoryFilter, normalizedAccountId,
                 pageable);
 
@@ -277,23 +283,29 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
      */
     @Override
     public void replaceMatchingForMonth(String monthISO, List<BankImportModel.MatchingLinkModel> links) {
-        List<BankMatchingLinkEntity> existingLinks = matchingLinkRepository.findByMonth(monthISO);
+        UUID workspaceId = WorkspaceContext.requireCurrentWorkspaceId();
+        List<BankMatchingLinkEntity> existingLinks = matchingLinkRepository.findByWorkspaceIdAndMonth(workspaceId, monthISO);
         if (!existingLinks.isEmpty()) {
             matchingLinkTxRepository.deleteByMatchingLinkIdIn(
                     existingLinks.stream().map(BankMatchingLinkEntity::getId).toList());
             matchingLinkTxRepository.flush();
             matchingLinkRepository.deleteAllInBatch(existingLinks);
         }
-        if (matchingRepository.findById(monthISO).isEmpty()) {
-            matchingRepository.saveAndFlush(new BankMatchingEntity(monthISO));
+        if (matchingRepository.findByWorkspaceIdAndMonth(workspaceId, monthISO).isEmpty()) {
+            BankMatchingEntity matching = new BankMatchingEntity(monthISO);
+            matching.setWorkspaceId(workspaceId);
+            matchingRepository.saveAndFlush(matching);
         }
         List<BankMatchingLinkTxEntity> allLinkTxRows = new ArrayList<>();
         for (BankImportModel.MatchingLinkModel link : links == null ? List.<BankImportModel.MatchingLinkModel>of()
                 : links) {
-            BankMatchingLinkEntity savedLink = matchingLinkRepository
-                    .save(new BankMatchingLinkEntity(monthISO, link.budgetLineId()));
+            BankMatchingLinkEntity linkEntity = new BankMatchingLinkEntity(monthISO, link.budgetLineId());
+            linkEntity.setWorkspaceId(workspaceId);
+            BankMatchingLinkEntity savedLink = matchingLinkRepository.save(linkEntity);
             for (String txId : link.txIds()) {
-                allLinkTxRows.add(new BankMatchingLinkTxEntity(savedLink.getId(), txId));
+                BankMatchingLinkTxEntity txRow = new BankMatchingLinkTxEntity(savedLink.getId(), txId);
+                txRow.setWorkspaceId(workspaceId);
+                allLinkTxRows.add(txRow);
             }
         }
         matchingLinkTxRepository.saveAll(allLinkTxRows);
@@ -325,13 +337,14 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
      * puis réappliqué après la réinsertion, pour les identifiants qui existaient déjà.
      */
     private void rewrite(BankImportModel bankImport) {
-        Map<String, String> existingTransactionAccountIds = transactionRepository.findAll().stream()
+        UUID workspaceId = WorkspaceContext.requireCurrentWorkspaceId();
+        Map<String, String> existingTransactionAccountIds = transactionRepository.findAllByWorkspaceId(workspaceId).stream()
                 .filter(e -> e.getAccountId() != null)
                 .collect(Collectors.toMap(BankTransactionEntity::getId, BankTransactionEntity::getAccountId));
-        Map<String, String> existingPendingOperationAccountIds = pendingOperationRepository.findAll().stream()
+        Map<String, String> existingPendingOperationAccountIds = pendingOperationRepository.findAllByWorkspaceId(workspaceId).stream()
                 .filter(e -> e.getAccountId() != null)
                 .collect(Collectors.toMap(BankPendingOperationEntity::getId, BankPendingOperationEntity::getAccountId));
-        deleteAllRows();
+        deleteAllRows(workspaceId);
         if (entityManager != null && TransactionSynchronizationManager.isActualTransactionActive()) {
             entityManager.flush();
             entityManager.clear();
@@ -339,7 +352,7 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
         if (bankImport == null) {
             return;
         }
-        insertAllRows(bankImport, existingTransactionAccountIds, existingPendingOperationAccountIds);
+        insertAllRows(workspaceId, bankImport, existingTransactionAccountIds, existingPendingOperationAccountIds);
         // Par prudence (comme l'ancien code, qui devait forcer l'ordre suppression/insertion) : garantit
         // que les insertions encore en attente (entites a identifiant assigne, non genere, que Hibernate
         // peut differer jusqu'au flush) sont bien ecrites avant de rendre la main a l'appelant.
@@ -351,43 +364,68 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
     }
 
     /** Ordre obligatoire : les tables enfants (contrainte de cle etrangere) avant leurs parents. */
-    private void deleteAllRows() {
-        matchingLinkTxRepository.deleteAllInBatch();
-        matchingLinkRepository.deleteAllInBatch();
-        matchingRepository.deleteAllInBatch();
-        pendingOperationSplitRepository.deleteAllInBatch();
-        pendingOperationRepository.deleteAllInBatch();
-        transactionSplitRepository.deleteAllInBatch();
-        transactionRepository.deleteAllInBatch();
-        ruleRepository.deleteAllInBatch();
-        categoryRepository.deleteAllInBatch();
-        columnMappingRepository.deleteAllInBatch();
+    private void deleteAllRows(UUID workspaceId) {
+        matchingLinkTxRepository.deleteAllByWorkspaceId(workspaceId);
+        matchingLinkRepository.deleteAllByWorkspaceId(workspaceId);
+        matchingRepository.deleteAllByWorkspaceId(workspaceId);
+        pendingOperationSplitRepository.deleteAllByWorkspaceId(workspaceId);
+        pendingOperationRepository.deleteAllByWorkspaceId(workspaceId);
+        transactionSplitRepository.deleteAllByWorkspaceId(workspaceId);
+        transactionRepository.deleteAllByWorkspaceId(workspaceId);
+        ruleRepository.deleteAllByWorkspaceId(workspaceId);
+        categoryRepository.deleteAllByWorkspaceId(workspaceId);
+        columnMappingRepository.deleteAllByWorkspaceId(workspaceId);
     }
 
     /** Ordre obligatoire : les tables parents avant leurs enfants (contrainte de cle etrangere). */
-    private void insertAllRows(BankImportModel bankImport, Map<String, String> existingTransactionAccountIds,
+    private void insertAllRows(UUID workspaceId, BankImportModel bankImport, Map<String, String> existingTransactionAccountIds,
             Map<String, String> existingPendingOperationAccountIds) {
-        columnMappingRepository.save(BankRelationalMapper.toColumnMappingEntity(bankImport.columnMapping()));
-        categoryRepository.saveAll(BankRelationalMapper.toCategoryEntities(bankImport.categories()));
-        ruleRepository.saveAll(BankRelationalMapper.toRuleEntities(bankImport.rules()));
+        BankColumnMappingEntity mappingEntity = BankRelationalMapper.toColumnMappingEntity(bankImport.columnMapping());
+        mappingEntity.setWorkspaceId(workspaceId);
+        columnMappingRepository.save(mappingEntity);
+
+        List<BankCategoryEntity> categoryEntities = BankRelationalMapper.toCategoryEntities(bankImport.categories());
+        categoryEntities.forEach(e -> e.setWorkspaceId(workspaceId));
+        categoryRepository.saveAll(categoryEntities);
+
+        List<BankRuleEntity> ruleEntities = BankRelationalMapper.toRuleEntities(bankImport.rules());
+        ruleEntities.forEach(e -> e.setWorkspaceId(workspaceId));
+        ruleRepository.saveAll(ruleEntities);
+
         List<BankTransactionEntity> transactionEntities =
                 BankRelationalMapper.toTransactionEntities(bankImport.transactions());
-        if (!existingTransactionAccountIds.isEmpty()) {
-            transactionEntities.forEach(e -> e.setAccountId(existingTransactionAccountIds.get(e.getId())));
-        }
+        transactionEntities.forEach(e -> {
+            e.setWorkspaceId(workspaceId);
+            if (!existingTransactionAccountIds.isEmpty()) {
+                e.setAccountId(existingTransactionAccountIds.get(e.getId()));
+            }
+        });
         transactionRepository.saveAll(transactionEntities);
-        transactionSplitRepository.saveAll(
-                BankRelationalMapper.toTransactionSplitEntities(bankImport.transactions()));
+
+        List<BankTransactionSplitEntity> transactionSplitEntities =
+                BankRelationalMapper.toTransactionSplitEntities(bankImport.transactions());
+        transactionSplitEntities.forEach(e -> e.setWorkspaceId(workspaceId));
+        transactionSplitRepository.saveAll(transactionSplitEntities);
+
         List<BankPendingOperationEntity> pendingOperationEntities =
                 BankRelationalMapper.toPendingOperationEntities(bankImport.pendingOperations());
-        if (!existingPendingOperationAccountIds.isEmpty()) {
-            pendingOperationEntities.forEach(e -> e.setAccountId(existingPendingOperationAccountIds.get(e.getId())));
-        }
+        pendingOperationEntities.forEach(e -> {
+            e.setWorkspaceId(workspaceId);
+            if (!existingPendingOperationAccountIds.isEmpty()) {
+                e.setAccountId(existingPendingOperationAccountIds.get(e.getId()));
+            }
+        });
         pendingOperationRepository.saveAll(pendingOperationEntities);
-        pendingOperationSplitRepository.saveAll(
-                BankRelationalMapper.toPendingOperationSplitEntities(bankImport.pendingOperations()));
-        matchingRepository.saveAll(BankRelationalMapper.toMatchingEntities(bankImport.matchings()));
-        insertMatchingLinksAndTransactions(bankImport);
+
+        List<BankPendingOperationSplitEntity> pendingOperationSplitEntities =
+                BankRelationalMapper.toPendingOperationSplitEntities(bankImport.pendingOperations());
+        pendingOperationSplitEntities.forEach(e -> e.setWorkspaceId(workspaceId));
+        pendingOperationSplitRepository.saveAll(pendingOperationSplitEntities);
+
+        List<BankMatchingEntity> matchingEntities = BankRelationalMapper.toMatchingEntities(bankImport.matchings());
+        matchingEntities.forEach(e -> e.setWorkspaceId(workspaceId));
+        matchingRepository.saveAll(matchingEntities);
+        insertMatchingLinksAndTransactions(workspaceId, bankImport);
     }
 
     /**
@@ -397,14 +435,17 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
      * la fin (volume attendu faible : quelques dizaines de mois de rapprochement, pas de souci de
      * performance a iterer ainsi).
      */
-    private void insertMatchingLinksAndTransactions(BankImportModel bankImport) {
+    private void insertMatchingLinksAndTransactions(UUID workspaceId, BankImportModel bankImport) {
         List<BankMatchingLinkTxEntity> allLinkTxRows = new ArrayList<>();
         for (BankImportModel.MatchingModel matching : bankImport.matchings()) {
             for (BankImportModel.MatchingLinkModel link : matching.links()) {
-                BankMatchingLinkEntity savedLink = matchingLinkRepository.save(
-                        new BankMatchingLinkEntity(matching.month(), link.budgetLineId()));
+                BankMatchingLinkEntity linkEntity = new BankMatchingLinkEntity(matching.month(), link.budgetLineId());
+                linkEntity.setWorkspaceId(workspaceId);
+                BankMatchingLinkEntity savedLink = matchingLinkRepository.save(linkEntity);
                 for (String txId : link.txIds()) {
-                    allLinkTxRows.add(new BankMatchingLinkTxEntity(savedLink.getId(), txId));
+                    BankMatchingLinkTxEntity txRow = new BankMatchingLinkTxEntity(savedLink.getId(), txId);
+                    txRow.setWorkspaceId(workspaceId);
+                    allLinkTxRows.add(txRow);
                 }
             }
         }
@@ -422,7 +463,8 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
         if (transactionIds == null || transactionIds.isEmpty()) {
             return;
         }
-        List<BankTransactionEntity> entities = transactionRepository.findAllById(transactionIds);
+        UUID workspaceId = WorkspaceContext.requireCurrentWorkspaceId();
+        List<BankTransactionEntity> entities = transactionRepository.findAllByWorkspaceIdAndIdIn(workspaceId, transactionIds);
         if (entities.isEmpty()) {
             return;
         }
@@ -443,7 +485,8 @@ public class JpaBankStore implements BankReader, BankWriter, BankSnapshotWriter,
         if (pendingOperationIds == null || pendingOperationIds.isEmpty()) {
             return;
         }
-        List<BankPendingOperationEntity> entities = pendingOperationRepository.findAllById(pendingOperationIds);
+        UUID workspaceId = WorkspaceContext.requireCurrentWorkspaceId();
+        List<BankPendingOperationEntity> entities = pendingOperationRepository.findAllByWorkspaceIdAndIdIn(workspaceId, pendingOperationIds);
         if (entities.isEmpty()) {
             return;
         }

@@ -1,5 +1,7 @@
 package com.moe.myfamilybudget.domain.bankpointage.core.persistence;
 
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceScopedEntity;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -8,11 +10,11 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * Entité de persistance pour l'état de provision d'une ligne périodique sur un mois (PROV-04).
+ * EntitÃ© de persistance pour l'Ã©tat de provision d'une ligne pÃ©riodique sur un mois (PROV-04).
  */
 @Entity
 @Table(name = "bank_line_provision")
-public class BankLineProvisionEntity {
+public class BankLineProvisionEntity extends WorkspaceScopedEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

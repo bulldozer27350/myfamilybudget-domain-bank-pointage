@@ -1,5 +1,7 @@
 package com.moe.myfamilybudget.domain.bankpointage.core.persistence;
 
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceScopedEntity;
+
 import java.math.BigDecimal;
 
 import jakarta.persistence.Column;
@@ -12,17 +14,17 @@ import org.hibernate.type.SqlTypes;
 import org.springframework.data.domain.Persistable;
 
 /**
- * Transaction bancaire, étape 3 de la migration relationnelle (bank-reloc-core-4). Index sur
- * {@code category_id} et {@code transaction_date} (étape 4 : lecture paginée/filtrée de l'écran de
- * catégorisation).
+ * Transaction bancaire, Ã©tape 3 de la migration relationnelle (bank-reloc-core-4). Index sur
+ * {@code category_id} et {@code transaction_date} (Ã©tape 4 : lecture paginÃ©e/filtrÃ©e de l'Ã©cran de
+ * catÃ©gorisation).
  *
  * <p>Pas de relation JPA {@code @OneToMany} vers {@link BankTransactionSplitEntity} : la lecture
- * ({@link JpaBankStore#getBankImport()}) charge systématiquement l'intégralité des deux tables et les
- * recompose en mémoire ({@link BankRelationalMapper}), ce qui évite tout risque de requêtes N+1.
+ * ({@link JpaBankStore#getBankImport()}) charge systÃ©matiquement l'intÃ©gralitÃ© des deux tables et les
+ * recompose en mÃ©moire ({@link BankRelationalMapper}), ce qui Ã©vite tout risque de requÃªtes N+1.
  */
 @Entity
 @Table(name = "bank_transaction")
-public class BankTransactionEntity implements Persistable<String> {
+public class BankTransactionEntity extends WorkspaceScopedEntity implements Persistable<String> {
 
     @Id
     @Column(name = "id")
@@ -44,22 +46,22 @@ public class BankTransactionEntity implements Persistable<String> {
     private String categoryId;
 
     /**
-     * CPT-02/CPT-04B (back/doc/architecture/35-backlog-comptes-courants-multiples.md, dépôt
+     * CPT-02/CPT-04B (back/doc/architecture/35-backlog-comptes-courants-multiples.md, dÃ©pÃ´t
      * MyFamilyBudget). Volontairement absent de {@code BankImportModel.BankTransactionModel} et donc
-     * de {@link BankRelationalMapper#toTransactionEntities}, qui ne le connaît pas : le modèle
-     * complet (chargé/réécrit par {@link JpaBankStore#getBankImport()}/{@code updateBankImport}) ne
-     * porte pas encore le compte. {@link JpaBankStore#rewrite} préserve explicitement cette colonne à
-     * travers chaque réécriture complète, via ce setter, pour ne pas la perdre au premier
-     * enregistrement venu (catégorisation, règle...) après le backfill de CPT-02.
+     * de {@link BankRelationalMapper#toTransactionEntities}, qui ne le connaÃ®t pas : le modÃ¨le
+     * complet (chargÃ©/rÃ©Ã©crit par {@link JpaBankStore#getBankImport()}/{@code updateBankImport}) ne
+     * porte pas encore le compte. {@link JpaBankStore#rewrite} prÃ©serve explicitement cette colonne Ã 
+     * travers chaque rÃ©Ã©criture complÃ¨te, via ce setter, pour ne pas la perdre au premier
+     * enregistrement venu (catÃ©gorisation, rÃ¨gle...) aprÃ¨s le backfill de CPT-02.
      */
     @Column(name = "account_id")
     private String accountId;
 
     /**
-     * CPT-09 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4) : à la
-     * différence de {@link #accountId}, ce champ fait partie de {@code BankImportModel.BankTransactionModel}
-     * ({@link BankRelationalMapper} le porte dans les deux sens) : pas de préservation particulière
-     * nécessaire à travers {@link JpaBankStore#rewrite}.
+     * CPT-09 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4) : Ã  la
+     * diffÃ©rence de {@link #accountId}, ce champ fait partie de {@code BankImportModel.BankTransactionModel}
+     * ({@link BankRelationalMapper} le porte dans les deux sens) : pas de prÃ©servation particuliÃ¨re
+     * nÃ©cessaire Ã  travers {@link JpaBankStore#rewrite}.
      */
     @JdbcTypeCode(SqlTypes.LONG32VARCHAR)
     @Column(name = "comment")

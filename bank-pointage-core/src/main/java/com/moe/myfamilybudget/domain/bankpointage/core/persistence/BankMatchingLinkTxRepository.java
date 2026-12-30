@@ -1,6 +1,7 @@
 package com.moe.myfamilybudget.domain.bankpointage.core.persistence;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -15,4 +16,8 @@ public interface BankMatchingLinkTxRepository extends JpaRepository<BankMatching
      * parents d'un seul mois (contrainte de cle etrangere).
      */
     void deleteByMatchingLinkIdIn(List<Long> matchingLinkIds);
+
+    List<BankMatchingLinkTxEntity> findAllByWorkspaceId(UUID workspaceId);
+
+    void deleteAllByWorkspaceId(UUID workspaceId);
 }

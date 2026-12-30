@@ -440,4 +440,175 @@
         </addColumn>
     </changeSet>
 
+    <changeSet author="epic-08" id="bank-pointage-core-workspace-columns">
+        <addColumn tableName="account">
+            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+        </addColumn>
+        <addColumn tableName="bank_category">
+            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+        </addColumn>
+        <addColumn tableName="bank_column_mapping">
+            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+        </addColumn>
+        <addColumn tableName="bank_import_document">
+            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+        </addColumn>
+        <addColumn tableName="bank_line_provision">
+            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+        </addColumn>
+        <dropUniqueConstraint tableName="bank_line_provision" constraintName="bank_line_provision_uk"/>
+        <addUniqueConstraint tableName="bank_line_provision"
+                             columnNames="workspace_id, matching_month, budget_line_id"
+                             constraintName="uq_bank_line_provision_workspace_month_line"/>
+        <addColumn tableName="bank_matching">
+            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+        </addColumn>
+        <addColumn tableName="bank_matching_link">
+            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+        </addColumn>
+        <addColumn tableName="bank_matching_link_tx">
+            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+        </addColumn>
+        <addColumn tableName="bank_pending_operation">
+            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+        </addColumn>
+        <addColumn tableName="bank_pending_operation_split">
+            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+        </addColumn>
+        <addColumn tableName="bank_rule">
+            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+        </addColumn>
+        <addColumn tableName="bank_transaction">
+            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+        </addColumn>
+        <addColumn tableName="bank_transaction_split">
+            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+        </addColumn>
+        <addColumn tableName="enable_banking_account_link">
+            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+        </addColumn>
+        <addColumn tableName="enable_banking_sync_settings">
+            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+        </addColumn>
+        <addColumn tableName="enable_banking_sync_state">
+            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet author="epic-08" id="bank-pointage-core-workspace-rls-pg" dbms="postgresql">
+        <sql splitStatements="false">
+            ALTER TABLE account ENABLE ROW LEVEL SECURITY;
+            ALTER TABLE account FORCE ROW LEVEL SECURITY;
+            DROP POLICY IF EXISTS workspace_isolation_account ON account;
+            CREATE POLICY workspace_isolation_account ON account
+                USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
+                WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
+
+            ALTER TABLE bank_category ENABLE ROW LEVEL SECURITY;
+            ALTER TABLE bank_category FORCE ROW LEVEL SECURITY;
+            DROP POLICY IF EXISTS workspace_isolation_bank_category ON bank_category;
+            CREATE POLICY workspace_isolation_bank_category ON bank_category
+                USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
+                WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
+
+            ALTER TABLE bank_column_mapping ENABLE ROW LEVEL SECURITY;
+            ALTER TABLE bank_column_mapping FORCE ROW LEVEL SECURITY;
+            DROP POLICY IF EXISTS workspace_isolation_bank_column_mapping ON bank_column_mapping;
+            CREATE POLICY workspace_isolation_bank_column_mapping ON bank_column_mapping
+                USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
+                WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
+
+            ALTER TABLE bank_import_document ENABLE ROW LEVEL SECURITY;
+            ALTER TABLE bank_import_document FORCE ROW LEVEL SECURITY;
+            DROP POLICY IF EXISTS workspace_isolation_bank_import_document ON bank_import_document;
+            CREATE POLICY workspace_isolation_bank_import_document ON bank_import_document
+                USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
+                WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
+
+            ALTER TABLE bank_line_provision ENABLE ROW LEVEL SECURITY;
+            ALTER TABLE bank_line_provision FORCE ROW LEVEL SECURITY;
+            DROP POLICY IF EXISTS workspace_isolation_bank_line_provision ON bank_line_provision;
+            CREATE POLICY workspace_isolation_bank_line_provision ON bank_line_provision
+                USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
+                WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
+
+            ALTER TABLE bank_matching ENABLE ROW LEVEL SECURITY;
+            ALTER TABLE bank_matching FORCE ROW LEVEL SECURITY;
+            DROP POLICY IF EXISTS workspace_isolation_bank_matching ON bank_matching;
+            CREATE POLICY workspace_isolation_bank_matching ON bank_matching
+                USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
+                WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
+
+            ALTER TABLE bank_matching_link ENABLE ROW LEVEL SECURITY;
+            ALTER TABLE bank_matching_link FORCE ROW LEVEL SECURITY;
+            DROP POLICY IF EXISTS workspace_isolation_bank_matching_link ON bank_matching_link;
+            CREATE POLICY workspace_isolation_bank_matching_link ON bank_matching_link
+                USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
+                WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
+
+            ALTER TABLE bank_matching_link_tx ENABLE ROW LEVEL SECURITY;
+            ALTER TABLE bank_matching_link_tx FORCE ROW LEVEL SECURITY;
+            DROP POLICY IF EXISTS workspace_isolation_bank_matching_link_tx ON bank_matching_link_tx;
+            CREATE POLICY workspace_isolation_bank_matching_link_tx ON bank_matching_link_tx
+                USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
+                WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
+
+            ALTER TABLE bank_pending_operation ENABLE ROW LEVEL SECURITY;
+            ALTER TABLE bank_pending_operation FORCE ROW LEVEL SECURITY;
+            DROP POLICY IF EXISTS workspace_isolation_bank_pending_operation ON bank_pending_operation;
+            CREATE POLICY workspace_isolation_bank_pending_operation ON bank_pending_operation
+                USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
+                WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
+
+            ALTER TABLE bank_pending_operation_split ENABLE ROW LEVEL SECURITY;
+            ALTER TABLE bank_pending_operation_split FORCE ROW LEVEL SECURITY;
+            DROP POLICY IF EXISTS workspace_isolation_bank_pending_operation_split ON bank_pending_operation_split;
+            CREATE POLICY workspace_isolation_bank_pending_operation_split ON bank_pending_operation_split
+                USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
+                WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
+
+            ALTER TABLE bank_rule ENABLE ROW LEVEL SECURITY;
+            ALTER TABLE bank_rule FORCE ROW LEVEL SECURITY;
+            DROP POLICY IF EXISTS workspace_isolation_bank_rule ON bank_rule;
+            CREATE POLICY workspace_isolation_bank_rule ON bank_rule
+                USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
+                WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
+
+            ALTER TABLE bank_transaction ENABLE ROW LEVEL SECURITY;
+            ALTER TABLE bank_transaction FORCE ROW LEVEL SECURITY;
+            DROP POLICY IF EXISTS workspace_isolation_bank_transaction ON bank_transaction;
+            CREATE POLICY workspace_isolation_bank_transaction ON bank_transaction
+                USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
+                WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
+
+            ALTER TABLE bank_transaction_split ENABLE ROW LEVEL SECURITY;
+            ALTER TABLE bank_transaction_split FORCE ROW LEVEL SECURITY;
+            DROP POLICY IF EXISTS workspace_isolation_bank_transaction_split ON bank_transaction_split;
+            CREATE POLICY workspace_isolation_bank_transaction_split ON bank_transaction_split
+                USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
+                WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
+
+            ALTER TABLE enable_banking_account_link ENABLE ROW LEVEL SECURITY;
+            ALTER TABLE enable_banking_account_link FORCE ROW LEVEL SECURITY;
+            DROP POLICY IF EXISTS workspace_isolation_enable_banking_account_link ON enable_banking_account_link;
+            CREATE POLICY workspace_isolation_enable_banking_account_link ON enable_banking_account_link
+                USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
+                WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
+
+            ALTER TABLE enable_banking_sync_settings ENABLE ROW LEVEL SECURITY;
+            ALTER TABLE enable_banking_sync_settings FORCE ROW LEVEL SECURITY;
+            DROP POLICY IF EXISTS workspace_isolation_enable_banking_sync_settings ON enable_banking_sync_settings;
+            CREATE POLICY workspace_isolation_enable_banking_sync_settings ON enable_banking_sync_settings
+                USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
+                WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
+
+            ALTER TABLE enable_banking_sync_state ENABLE ROW LEVEL SECURITY;
+            ALTER TABLE enable_banking_sync_state FORCE ROW LEVEL SECURITY;
+            DROP POLICY IF EXISTS workspace_isolation_enable_banking_sync_state ON enable_banking_sync_state;
+            CREATE POLICY workspace_isolation_enable_banking_sync_state ON enable_banking_sync_state
+                USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
+                WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
+        </sql>
+    </changeSet>
+
 </databaseChangeLog>

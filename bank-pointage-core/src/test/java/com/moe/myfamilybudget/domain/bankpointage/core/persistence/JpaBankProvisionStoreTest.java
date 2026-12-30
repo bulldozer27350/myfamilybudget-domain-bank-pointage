@@ -4,20 +4,52 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Function;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.extension.ExtensionContext;
+import org.junit.jupiter.api.extension.InvocationInterceptor;
+import org.junit.jupiter.api.extension.ReflectiveInvocationContext;
 import org.springframework.data.domain.Example;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.repository.query.FluentQuery.FetchableFluentQuery;
 
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceContext;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
+@ExtendWith(JpaBankProvisionStoreTest.WorkspaceExtension.class)
 class JpaBankProvisionStoreTest {
+
+    static class WorkspaceExtension implements InvocationInterceptor {
+        @Override
+        public void interceptTestMethod(Invocation<Void> invocation,
+                                        ReflectiveInvocationContext<java.lang.reflect.Method> invocationContext,
+                                        ExtensionContext extensionContext) throws Throwable {
+            try {
+                WorkspaceContext.callInWorkspace(WorkspaceContext.SINGLE_USER_WORKSPACE_ID, () -> {
+                    try {
+                        invocation.proceed();
+                        return null;
+                    } catch (Throwable t) {
+                        throw new WrappedThrowable(t);
+                    }
+                });
+            } catch (WrappedThrowable w) {
+                throw w.getCause();
+            }
+        }
+    }
+
+    private static class WrappedThrowable extends RuntimeException {
+        WrappedThrowable(Throwable cause) { super(cause); }
+    }
 
     private InMemoryBankLineProvisionRepository repository;
     private JpaBankProvisionStore store;
@@ -36,10 +68,16 @@ class JpaBankProvisionStoreTest {
         assertThat(store.isProvisioned("2026-03", "c1")).isTrue();
     }
 
+    private static BankLineProvisionEntity entity(String month, String lineId, boolean provisioned) {
+        BankLineProvisionEntity e = new BankLineProvisionEntity(month, lineId, provisioned);
+        e.setWorkspaceId(WorkspaceContext.SINGLE_USER_WORKSPACE_ID);
+        return e;
+    }
+
     @Test
     @DisplayName("toggleProvision inverse l'état si l'entité existe")
     void testToggleProvisionExisting() {
-        repository.save(new BankLineProvisionEntity("2026-03", "c1", true));
+        repository.save(entity("2026-03", "c1", true));
 
         boolean result = store.toggleProvision("2026-03", "c1");
         assertThat(result).isFalse();
@@ -53,10 +91,10 @@ class JpaBankProvisionStoreTest {
     @Test
     @DisplayName("getProvisionedLineIds retourne les ids cochés pour le mois")
     void testGetProvisionedLineIds() {
-        repository.save(new BankLineProvisionEntity("2026-03", "c1", true));
-        repository.save(new BankLineProvisionEntity("2026-03", "c2", false));
-        repository.save(new BankLineProvisionEntity("2026-03", "c3", true));
-        repository.save(new BankLineProvisionEntity("2026-04", "c1", true));
+        repository.save(entity("2026-03", "c1", true));
+        repository.save(entity("2026-03", "c2", false));
+        repository.save(entity("2026-03", "c3", true));
+        repository.save(entity("2026-04", "c1", true));
 
         Set<String> provisioned = store.getProvisionedLineIds("2026-03");
         assertThat(provisioned).containsExactlyInAnyOrder("c1", "c3");
@@ -81,6 +119,25 @@ class JpaBankProvisionStoreTest {
         @Override
         public void deleteAllByMonth(String month) {
             items.removeIf(e -> month.equals(e.getMonth()));
+        }
+
+        @Override
+        public List<BankLineProvisionEntity> findAllByWorkspaceId(UUID workspaceId) {
+            return items.stream().filter(e -> workspaceId.equals(e.getWorkspaceId())).toList();
+        }
+
+        @Override
+        public List<BankLineProvisionEntity> findAllByWorkspaceIdAndMonth(UUID workspaceId, String month) {
+            return items.stream()
+                    .filter(e -> workspaceId.equals(e.getWorkspaceId()) && month.equals(e.getMonth()))
+                    .toList();
+        }
+
+        @Override
+        public Optional<BankLineProvisionEntity> findByWorkspaceIdAndMonthAndBudgetLineId(UUID workspaceId, String month, String budgetLineId) {
+            return items.stream()
+                    .filter(e -> workspaceId.equals(e.getWorkspaceId()) && month.equals(e.getMonth()) && budgetLineId.equals(e.getBudgetLineId()))
+                    .findFirst();
         }
 
         @Override

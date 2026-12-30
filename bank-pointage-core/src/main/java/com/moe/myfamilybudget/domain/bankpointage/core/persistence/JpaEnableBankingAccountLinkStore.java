@@ -1,10 +1,12 @@
 package com.moe.myfamilybudget.domain.bankpointage.core.persistence;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.stereotype.Component;
 
 import com.moe.myfamilybudget.domain.bankpointage.port.EnableBankingAccountLinkStore;
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceContext;
 
 /** Implémentation JPA de {@link EnableBankingAccountLinkStore} (CPT-07). */
 @Component
@@ -21,11 +23,16 @@ public class JpaEnableBankingAccountLinkStore implements EnableBankingAccountLin
         if (enableBankingLabel == null) {
             return Optional.empty();
         }
-        return repository.findById(enableBankingLabel).map(EnableBankingAccountLinkEntity::getAccountId);
+        UUID workspaceId = WorkspaceContext.requireCurrentWorkspaceId();
+        return repository.findByWorkspaceIdAndEnableBankingLabel(workspaceId, enableBankingLabel)
+                .map(EnableBankingAccountLinkEntity::getAccountId);
     }
 
     @Override
     public void link(String enableBankingLabel, String accountId) {
-        repository.save(new EnableBankingAccountLinkEntity(enableBankingLabel, accountId));
+        UUID workspaceId = WorkspaceContext.requireCurrentWorkspaceId();
+        EnableBankingAccountLinkEntity entity = new EnableBankingAccountLinkEntity(enableBankingLabel, accountId);
+        entity.setWorkspaceId(workspaceId);
+        repository.save(entity);
     }
 }

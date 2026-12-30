@@ -1,5 +1,7 @@
 package com.moe.myfamilybudget.domain.bankpointage.core.persistence;
 
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceScopedEntity;
+
 import java.math.BigDecimal;
 
 import jakarta.persistence.Column;
@@ -9,10 +11,10 @@ import jakarta.persistence.Table;
 
 import org.springframework.data.domain.Persistable;
 
-/** Répartition d'une opération en attente sur plusieurs catégories, étape 3 (bank-reloc-core-7). */
+/** RÃ©partition d'une opÃ©ration en attente sur plusieurs catÃ©gories, Ã©tape 3 (bank-reloc-core-7). */
 @Entity
 @Table(name = "bank_pending_operation_split")
-public class BankPendingOperationSplitEntity implements Persistable<String> {
+public class BankPendingOperationSplitEntity extends WorkspaceScopedEntity implements Persistable<String> {
 
     @Id
     @Column(name = "id")

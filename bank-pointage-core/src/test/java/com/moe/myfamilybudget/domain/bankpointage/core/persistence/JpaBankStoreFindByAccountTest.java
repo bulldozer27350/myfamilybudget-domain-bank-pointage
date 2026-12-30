@@ -6,9 +6,11 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.context.ApplicationEventPublisher;
 
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportModel;
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -22,6 +24,7 @@ import static org.mockito.Mockito.when;
  * {@link JpaBankStore#findTransactionsByAccount} alimente la détection de doublon scopée au compte de
  * destination d'un déplacement.
  */
+@ExtendWith(JpaAccountStoreTest.WorkspaceExtension.class)
 class JpaBankStoreFindByAccountTest {
 
     private BankColumnMappingRepository columnMappingRepository;
@@ -60,7 +63,7 @@ class JpaBankStoreFindByAccountTest {
     void testReturnsTransactionsOfAccount() {
         BankTransactionEntity tx = new BankTransactionEntity("tx-1", "2026-01-15", "LOYER", "AUTRE", new BigDecimal("-650.00"), null);
         tx.setAccountId("compte-a");
-        when(transactionRepository.findByAccountId("compte-a")).thenReturn(List.of(tx));
+        when(transactionRepository.findByWorkspaceIdAndAccountId(WorkspaceContext.SINGLE_USER_WORKSPACE_ID, "compte-a")).thenReturn(List.of(tx));
         when(transactionSplitRepository.findByTransactionIdIn(List.of("tx-1"))).thenReturn(List.of());
 
         List<BankImportModel.BankTransactionModel> result = store.findTransactionsByAccount("compte-a");
@@ -83,12 +86,12 @@ class JpaBankStoreFindByAccountTest {
     @Test
     @DisplayName("findTransactionsByAccount renvoie une liste vide si le compte n'a aucune transaction")
     void testNoTransactionsForAccount() {
-        when(transactionRepository.findByAccountId("compte-vide")).thenReturn(List.of());
+        when(transactionRepository.findByWorkspaceIdAndAccountId(WorkspaceContext.SINGLE_USER_WORKSPACE_ID, "compte-vide")).thenReturn(List.of());
 
         List<BankImportModel.BankTransactionModel> result = store.findTransactionsByAccount("compte-vide");
 
         assertThat(result).isEmpty();
-        verify(transactionRepository, never()).findByAccountId("autre");
+        verify(transactionRepository, never()).findByWorkspaceIdAndAccountId(WorkspaceContext.SINGLE_USER_WORKSPACE_ID, "autre");
         verifyNoInteractions(transactionSplitRepository);
     }
 }

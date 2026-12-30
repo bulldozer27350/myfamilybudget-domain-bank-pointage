@@ -1,17 +1,19 @@
 package com.moe.myfamilybudget.domain.bankpointage.core.persistence;
 
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceScopedEntity;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * Entité de persistance de l'association explicite compte Enable Banking / compte interne (CPT-07,
- * back/doc/architecture/35-backlog-comptes-courants-multiples.md, dépôt MyFamilyBudget).
+ * EntitÃ© de persistance de l'association explicite compte Enable Banking / compte interne (CPT-07,
+ * back/doc/architecture/35-backlog-comptes-courants-multiples.md, dÃ©pÃ´t MyFamilyBudget).
  */
 @Entity
 @Table(name = "enable_banking_account_link")
-public class EnableBankingAccountLinkEntity {
+public class EnableBankingAccountLinkEntity extends WorkspaceScopedEntity {
 
     @Id
     @Column(name = "eb_label")

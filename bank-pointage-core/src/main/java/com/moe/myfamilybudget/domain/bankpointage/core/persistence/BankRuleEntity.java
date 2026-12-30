@@ -1,5 +1,7 @@
 package com.moe.myfamilybudget.domain.bankpointage.core.persistence;
 
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceScopedEntity;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -8,15 +10,15 @@ import jakarta.persistence.Table;
 import org.springframework.data.domain.Persistable;
 
 /**
- * Règle de catégorisation automatique, étape 3 de la migration relationnelle (bank-reloc-core-3).
+ * RÃ¨gle de catÃ©gorisation automatique, Ã©tape 3 de la migration relationnelle (bank-reloc-core-3).
  *
- * <p>{@code categoryId} est {@code NULL} en base pour une règle sans catégorie assignée (le modèle Java
- * représente ce cas par une chaîne vide, jamais {@code null} : conversion faite par
+ * <p>{@code categoryId} est {@code NULL} en base pour une rÃ¨gle sans catÃ©gorie assignÃ©e (le modÃ¨le Java
+ * reprÃ©sente ce cas par une chaÃ®ne vide, jamais {@code null} : conversion faite par
  * {@link BankRelationalMapper}).
  */
 @Entity
 @Table(name = "bank_rule")
-public class BankRuleEntity implements Persistable<String> {
+public class BankRuleEntity extends WorkspaceScopedEntity implements Persistable<String> {
 
     @Id
     @Column(name = "id")

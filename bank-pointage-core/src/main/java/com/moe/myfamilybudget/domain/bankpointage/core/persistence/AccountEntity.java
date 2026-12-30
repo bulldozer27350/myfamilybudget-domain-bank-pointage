@@ -1,5 +1,7 @@
 package com.moe.myfamilybudget.domain.bankpointage.core.persistence;
 
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceScopedEntity;
+
 import java.math.BigDecimal;
 
 import jakarta.persistence.Column;
@@ -8,18 +10,18 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * Entité de persistance d'un compte courant (CPT-01). Contrairement à {@link BankCategoryEntity} et
- * consorts, un compte n'est jamais réinséré en bloc : il se crée et se modifie ligne par ligne
- * (identifiant assigné, mais pas de {@code Persistable}, le select-avant-insert par défaut de Spring
- * Data JPA étant sans conséquence sur un si petit nombre de lignes).
+ * EntitÃ© de persistance d'un compte courant (CPT-01). Contrairement Ã  {@link BankCategoryEntity} et
+ * consorts, un compte n'est jamais rÃ©insÃ©rÃ© en bloc : il se crÃ©e et se modifie ligne par ligne
+ * (identifiant assignÃ©, mais pas de {@code Persistable}, le select-avant-insert par dÃ©faut de Spring
+ * Data JPA Ã©tant sans consÃ©quence sur un si petit nombre de lignes).
  *
  * <p>CPT-20B (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.7) : quatre
- * colonnes additives nullables portant les réglages de solde par compte, voir la javadoc de
+ * colonnes additives nullables portant les rÃ©glages de solde par compte, voir la javadoc de
  * {@link com.moe.myfamilybudget.domain.bankpointage.model.Account}.
  */
 @Entity
 @Table(name = "account")
-public class AccountEntity {
+public class AccountEntity extends WorkspaceScopedEntity {
 
     @Id
     @Column(name = "id", length = 64)
@@ -46,8 +48,8 @@ public class AccountEntity {
     public AccountEntity() {
     }
 
-    /** @deprecated utiliser le constructeur à 7 arguments (CPT-20B) ; les quatre réglages de solde
-     * valent alors {@code null} (comportement inchangé pour tout appelant antérieur à CPT-20B). */
+    /** @deprecated utiliser le constructeur Ã  7 arguments (CPT-20B) ; les quatre rÃ©glages de solde
+     * valent alors {@code null} (comportement inchangÃ© pour tout appelant antÃ©rieur Ã  CPT-20B). */
     @Deprecated
     public AccountEntity(String id, String label, String status) {
         this(id, label, status, null, null, null, null);

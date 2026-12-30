@@ -1,5 +1,7 @@
 package com.moe.myfamilybudget.domain.bankpointage.core.persistence;
 
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceScopedEntity;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -8,13 +10,13 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * Transaction associée à un {@link BankMatchingLinkEntity}, étape 3 de la migration relationnelle
- * (bank-reloc-core-10, colonne {@code id} ajoutée par le correctif bank-reloc-core-12 : table de jointure
- * à l'origine sans clé primaire, nécessaire pour le mapping JPA).
+ * Transaction associÃ©e Ã  un {@link BankMatchingLinkEntity}, Ã©tape 3 de la migration relationnelle
+ * (bank-reloc-core-10, colonne {@code id} ajoutÃ©e par le correctif bank-reloc-core-12 : table de jointure
+ * Ã  l'origine sans clÃ© primaire, nÃ©cessaire pour le mapping JPA).
  */
 @Entity
 @Table(name = "bank_matching_link_tx")
-public class BankMatchingLinkTxEntity {
+public class BankMatchingLinkTxEntity extends WorkspaceScopedEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

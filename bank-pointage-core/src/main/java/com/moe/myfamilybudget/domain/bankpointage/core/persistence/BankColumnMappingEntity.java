@@ -1,5 +1,7 @@
 package com.moe.myfamilybudget.domain.bankpointage.core.persistence;
 
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceScopedEntity;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -20,7 +22,7 @@ import org.springframework.data.domain.Persistable;
  */
 @Entity
 @Table(name = "bank_column_mapping")
-public class BankColumnMappingEntity implements Persistable<Long> {
+public class BankColumnMappingEntity extends WorkspaceScopedEntity implements Persistable<Long> {
 
     public static final long SINGLETON_ID = 1L;
 

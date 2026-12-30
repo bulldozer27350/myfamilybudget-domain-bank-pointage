@@ -6,9 +6,11 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.context.ApplicationEventPublisher;
 
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportMutatedEvent;
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -25,6 +27,7 @@ import static org.mockito.Mockito.when;
  * principe que {@link JpaBankStore#assignAccountToTransactions} (CPT-07, voir
  * {@code JpaBankStoreAssignAccountTest}) — jamais les 9 autres repositories du silo.
  */
+@ExtendWith(JpaAccountStoreTest.WorkspaceExtension.class)
 class JpaBankStoreAssignAccountPendingOperationsTest {
 
     private BankColumnMappingRepository columnMappingRepository;
@@ -63,7 +66,7 @@ class JpaBankStoreAssignAccountPendingOperationsTest {
     void testAssignsAccountToFoundPendingOperations() {
         BankPendingOperationEntity op1 = newPendingOperation("op-1");
         BankPendingOperationEntity op2 = newPendingOperation("op-2");
-        when(pendingOperationRepository.findAllById(List.of("op-1", "op-2"))).thenReturn(List.of(op1, op2));
+        when(pendingOperationRepository.findAllByWorkspaceIdAndIdIn(WorkspaceContext.SINGLE_USER_WORKSPACE_ID, List.of("op-1", "op-2"))).thenReturn(List.of(op1, op2));
 
         store.assignAccountToPendingOperations(List.of("op-1", "op-2"), "compte-principal");
 
@@ -76,7 +79,7 @@ class JpaBankStoreAssignAccountPendingOperationsTest {
     @Test
     @DisplayName("assignAccountToPendingOperations ignore silencieusement les identifiants introuvables")
     void testIgnoresUnknownIds() {
-        when(pendingOperationRepository.findAllById(anyList())).thenReturn(List.of());
+        when(pendingOperationRepository.findAllByWorkspaceIdAndIdIn(any(), anyList())).thenReturn(List.of());
 
         store.assignAccountToPendingOperations(List.of("op-disparue"), "compte-principal");
 
@@ -97,7 +100,7 @@ class JpaBankStoreAssignAccountPendingOperationsTest {
     @DisplayName("assignAccountToPendingOperations ne touche a aucune autre table du silo")
     void testDoesNotTouchUnrelatedTables() {
         BankPendingOperationEntity op = newPendingOperation("op-1");
-        when(pendingOperationRepository.findAllById(List.of("op-1"))).thenReturn(List.of(op));
+        when(pendingOperationRepository.findAllByWorkspaceIdAndIdIn(WorkspaceContext.SINGLE_USER_WORKSPACE_ID, List.of("op-1"))).thenReturn(List.of(op));
 
         store.assignAccountToPendingOperations(List.of("op-1"), "compte-principal");
 
