@@ -18,6 +18,9 @@
     }
   ],
   "commits_since_last_tag": [
+    "fix(workspace): remplace les cles primaires mono-colonne par des cles surrogate + UNIQUE(workspace_id)",
+    "feat(workspace): isole le silo bank-pointage par Workspace avec RLS PostgreSQL",
+    "chore: met a jour version-suggestion.json (REL-050) [skip ci]",
     "fix(bank-pointage-core): corriger le changelog Liquibase et le mapping de bank_transaction.comment",
     "chore: met a jour version-suggestion.json (REL-050) [skip ci]",
     "chore: met a jour version-suggestion.json (REL-050) [skip ci]",
