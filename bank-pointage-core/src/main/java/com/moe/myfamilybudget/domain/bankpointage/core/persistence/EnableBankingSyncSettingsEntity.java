@@ -1,22 +1,30 @@
 package com.moe.myfamilybudget.domain.bankpointage.core.persistence;
 
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceScopedEntity;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 import java.time.Instant;
 
 /**
- * Réglages globaux de synchronisation Enable Banking (ligne unique d'id 1) :
- * déclenchement au lancement, synchronisation périodique + intervalle en heures,
- * et date d'échéance du consentement DSP2 courant (90 jours).
+ * RÃ©glages globaux de synchronisation Enable Banking (ligne unique d'id 1) :
+ * dÃ©clenchement au lancement, synchronisation pÃ©riodique + intervalle en heures,
+ * et date d'Ã©chÃ©ance du consentement DSP2 courant (90 jours).
  */
 @Entity
-@Table(name = "enable_banking_sync_settings")
-public class EnableBankingSyncSettingsEntity {
+@Table(name = "enable_banking_sync_settings", uniqueConstraints = {
+        @UniqueConstraint(name = "uq_enable_banking_sync_settings_workspace", columnNames = "workspace_id")
+})
+public class EnableBankingSyncSettingsEntity extends WorkspaceScopedEntity {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(name = "sync_on_startup", nullable = false)

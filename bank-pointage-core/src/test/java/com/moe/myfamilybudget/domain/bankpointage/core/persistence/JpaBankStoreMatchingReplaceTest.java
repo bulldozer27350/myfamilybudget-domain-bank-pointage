@@ -6,12 +6,14 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.springframework.context.ApplicationEventPublisher;
 
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportModel;
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportMutatedEvent;
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -31,6 +33,7 @@ import static org.mockito.Mockito.when;
  * {@code JpaBankStore} n'a pas de constructeur allege et le but du test est justement de verifier qu'ils ne
  * sont pas tous sollicites.
  */
+@ExtendWith(JpaAccountStoreTest.WorkspaceExtension.class)
 class JpaBankStoreMatchingReplaceTest {
 
     private BankColumnMappingRepository columnMappingRepository;
@@ -72,8 +75,8 @@ class JpaBankStoreMatchingReplaceTest {
     @Test
     @DisplayName("replaceMatchingForMonth ne touche qu'aux 3 tables de rapprochement, jamais aux 7 autres")
     void testDoesNotTouchUnrelatedTables() {
-        when(matchingLinkRepository.findByMonth("2026-03")).thenReturn(List.of());
-        when(matchingRepository.findById("2026-03")).thenReturn(Optional.empty());
+        when(matchingLinkRepository.findByWorkspaceIdAndMonth(WorkspaceContext.SINGLE_USER_WORKSPACE_ID, "2026-03")).thenReturn(List.of());
+        when(matchingRepository.findByWorkspaceIdAndMonth(WorkspaceContext.SINGLE_USER_WORKSPACE_ID, "2026-03")).thenReturn(Optional.empty());
 
         store.replaceMatchingForMonth("2026-03",
                 List.of(new BankImportModel.MatchingLinkModel("ligne-1", List.of("tx-1", "tx-2"))));
@@ -85,8 +88,8 @@ class JpaBankStoreMatchingReplaceTest {
     @Test
     @DisplayName("replaceMatchingForMonth cree la ligne bank_matching du mois si elle n'existe pas encore")
     void testCreatesMatchingRowWhenAbsent() {
-        when(matchingLinkRepository.findByMonth("2026-03")).thenReturn(List.of());
-        when(matchingRepository.findById("2026-03")).thenReturn(Optional.empty());
+        when(matchingLinkRepository.findByWorkspaceIdAndMonth(WorkspaceContext.SINGLE_USER_WORKSPACE_ID, "2026-03")).thenReturn(List.of());
+        when(matchingRepository.findByWorkspaceIdAndMonth(WorkspaceContext.SINGLE_USER_WORKSPACE_ID, "2026-03")).thenReturn(Optional.empty());
 
         store.replaceMatchingForMonth("2026-03", List.of());
 
@@ -96,8 +99,8 @@ class JpaBankStoreMatchingReplaceTest {
     @Test
     @DisplayName("replaceMatchingForMonth ne reinsere pas la ligne bank_matching si elle existe deja")
     void testDoesNotReinsertExistingMatchingRow() {
-        when(matchingLinkRepository.findByMonth("2026-03")).thenReturn(List.of());
-        when(matchingRepository.findById("2026-03")).thenReturn(Optional.of(new BankMatchingEntity("2026-03")));
+        when(matchingLinkRepository.findByWorkspaceIdAndMonth(WorkspaceContext.SINGLE_USER_WORKSPACE_ID, "2026-03")).thenReturn(List.of());
+        when(matchingRepository.findByWorkspaceIdAndMonth(WorkspaceContext.SINGLE_USER_WORKSPACE_ID, "2026-03")).thenReturn(Optional.of(new BankMatchingEntity("2026-03")));
 
         store.replaceMatchingForMonth("2026-03", List.of());
 
@@ -108,8 +111,8 @@ class JpaBankStoreMatchingReplaceTest {
     @DisplayName("replaceMatchingForMonth supprime les anciens liens du mois avant d'inserer les nouveaux")
     void testReplacesExistingLinks() {
         BankMatchingLinkEntity existing = new BankMatchingLinkEntity("2026-03", "ancienne-ligne");
-        when(matchingLinkRepository.findByMonth("2026-03")).thenReturn(List.of(existing));
-        when(matchingRepository.findById("2026-03")).thenReturn(Optional.of(new BankMatchingEntity("2026-03")));
+        when(matchingLinkRepository.findByWorkspaceIdAndMonth(WorkspaceContext.SINGLE_USER_WORKSPACE_ID, "2026-03")).thenReturn(List.of(existing));
+        when(matchingRepository.findByWorkspaceIdAndMonth(WorkspaceContext.SINGLE_USER_WORKSPACE_ID, "2026-03")).thenReturn(Optional.of(new BankMatchingEntity("2026-03")));
 
         store.replaceMatchingForMonth("2026-03",
                 List.of(new BankImportModel.MatchingLinkModel("nouvelle-ligne", List.of("tx-9"))));
@@ -127,8 +130,8 @@ class JpaBankStoreMatchingReplaceTest {
     @Test
     @DisplayName("replaceMatchingForMonth publie un BankImportMutatedEvent, comme les autres ecritures")
     void testPublishesMutatedEvent() {
-        when(matchingLinkRepository.findByMonth("2026-03")).thenReturn(List.of());
-        when(matchingRepository.findById("2026-03")).thenReturn(Optional.empty());
+        when(matchingLinkRepository.findByWorkspaceIdAndMonth(WorkspaceContext.SINGLE_USER_WORKSPACE_ID, "2026-03")).thenReturn(List.of());
+        when(matchingRepository.findByWorkspaceIdAndMonth(WorkspaceContext.SINGLE_USER_WORKSPACE_ID, "2026-03")).thenReturn(Optional.empty());
 
         store.replaceMatchingForMonth("2026-03", List.of());
 
@@ -138,8 +141,8 @@ class JpaBankStoreMatchingReplaceTest {
     @Test
     @DisplayName("replaceMatchingForMonth accepte une liste de liens null (equivalent a une liste vide)")
     void testAcceptsNullLinks() {
-        when(matchingLinkRepository.findByMonth("2026-03")).thenReturn(List.of());
-        when(matchingRepository.findById("2026-03")).thenReturn(Optional.empty());
+        when(matchingLinkRepository.findByWorkspaceIdAndMonth(WorkspaceContext.SINGLE_USER_WORKSPACE_ID, "2026-03")).thenReturn(List.of());
+        when(matchingRepository.findByWorkspaceIdAndMonth(WorkspaceContext.SINGLE_USER_WORKSPACE_ID, "2026-03")).thenReturn(Optional.empty());
 
         store.replaceMatchingForMonth("2026-03", null);
 

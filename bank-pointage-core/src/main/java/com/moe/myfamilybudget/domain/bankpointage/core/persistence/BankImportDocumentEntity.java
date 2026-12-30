@@ -1,5 +1,7 @@
 package com.moe.myfamilybudget.domain.bankpointage.core.persistence;
 
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceScopedEntity;
+
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -23,7 +25,7 @@ import jakarta.persistence.Table;
  * <p>Le format JSON reste une decision interne a Banque : le contenu n'est volontairement pas eclate en
  * tables relationnelles. R-01, correctif CI du 22 oct. 2026 (3e passe) : <strong>pas {@code @Lob}</strong>,
  * mais {@code @JdbcTypeCode(SqlTypes.LONG32VARCHAR)}. {@code @Lob} mappe {@code String} sur {@code oid} chez
- * PostgreSQL depuis Hibernate 5.6.2 (gestionnaire « Large Object », connexion non-autocommit exigee en
+ * PostgreSQL depuis Hibernate 5.6.2 (gestionnaire Â« Large Object Â», connexion non-autocommit exigee en
  * lecture : bug deja rencontre avec l'ancienne {@code BankImportEntity}), et un dialecte maison
  * (tentative precedente, {@code TextClobPostgreSQLDialect}) qui ne corrigeait que le DDL ({@code text} au
  * lieu d'{@code oid}) n'a pas suffi : Hibernate restait cable sur {@code ClobJdbcType} a l'execution
@@ -40,7 +42,7 @@ import jakarta.persistence.Table;
  */
 @Entity
 @Table(name = "bank_import_document")
-public class BankImportDocumentEntity {
+public class BankImportDocumentEntity extends WorkspaceScopedEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

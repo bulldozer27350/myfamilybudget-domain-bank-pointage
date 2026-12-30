@@ -1,23 +1,33 @@
 package com.moe.myfamilybudget.domain.bankpointage.core.persistence;
 
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceScopedEntity;
+
 import java.time.Instant;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 /**
- * État de synchronisation Enable Banking pour un compte (une ligne par {@code account_uid}) :
- * date de la dernière transaction importée, pour ne récupérer que les nouveautés lors des
+ * Ã‰tat de synchronisation Enable Banking pour un compte (une ligne par {@code account_uid}) :
+ * date de la derniÃ¨re transaction importÃ©e, pour ne rÃ©cupÃ©rer que les nouveautÃ©s lors des
  * synchronisations suivantes.
  */
 @Entity
-@Table(name = "enable_banking_sync_state")
-public class EnableBankingSyncStateEntity {
+@Table(name = "enable_banking_sync_state", uniqueConstraints = {
+        @UniqueConstraint(name = "uq_eb_sync_state_workspace_uid", columnNames = {"workspace_id", "account_uid"})
+})
+public class EnableBankingSyncStateEntity extends WorkspaceScopedEntity {
 
     @Id
-    @Column(name = "account_uid", length = 64)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "account_uid", nullable = false, length = 64)
     private String accountUid;
 
     @Column(name = "last_booking_date", length = 10)
@@ -33,6 +43,10 @@ public class EnableBankingSyncStateEntity {
         this.accountUid = accountUid;
         this.lastBookingDate = lastBookingDate;
         this.lastSyncAt = lastSyncAt;
+    }
+
+    public Long getId() {
+        return id;
     }
 
     public String getAccountUid() {

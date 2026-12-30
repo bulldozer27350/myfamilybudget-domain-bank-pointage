@@ -1,5 +1,7 @@
 package com.moe.myfamilybudget.domain.bankpointage.core.persistence;
 
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceScopedEntity;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -8,18 +10,18 @@ import jakarta.persistence.Table;
 import org.springframework.data.domain.Persistable;
 
 /**
- * Catégorie de l'import bancaire, étape 3 de la migration relationnelle (bank-reloc-core-2).
+ * CatÃ©gorie de l'import bancaire, Ã©tape 3 de la migration relationnelle (bank-reloc-core-2).
  *
- * <p>{@link Persistable} avec {@link #isNew()} toujours {@code true} : identifiant assigné (pas généré par
- * la base), et {@link JpaBankStore} ne fait jamais de mise à jour en place (toujours un {@code deleteAllInBatch}
- * puis une réinsertion complète) — sans cela, {@code JpaRepository.save}/{@code saveAll} ferait un
- * {@code SELECT} avant chaque {@code INSERT} pour verifier l'existence de la ligne (comportement par défaut
- * de Spring Data JPA pour un identifiant assigné), inutile ici et couteux sur un volume de transactions
- * important — exactement le type de cout qu'optimise cette migration.
+ * <p>{@link Persistable} avec {@link #isNew()} toujours {@code true} : identifiant assignÃ© (pas gÃ©nÃ©rÃ© par
+ * la base), et {@link JpaBankStore} ne fait jamais de mise Ã  jour en place (toujours un {@code deleteAllInBatch}
+ * puis une rÃ©insertion complÃ¨te) â€” sans cela, {@code JpaRepository.save}/{@code saveAll} ferait un
+ * {@code SELECT} avant chaque {@code INSERT} pour verifier l'existence de la ligne (comportement par dÃ©faut
+ * de Spring Data JPA pour un identifiant assignÃ©), inutile ici et couteux sur un volume de transactions
+ * important â€” exactement le type de cout qu'optimise cette migration.
  */
 @Entity
 @Table(name = "bank_category")
-public class BankCategoryEntity implements Persistable<String> {
+public class BankCategoryEntity extends WorkspaceScopedEntity implements Persistable<String> {
 
     @Id
     @Column(name = "id")

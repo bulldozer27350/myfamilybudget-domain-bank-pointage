@@ -3,11 +3,13 @@ package com.moe.myfamilybudget.domain.bankpointage.core.persistence;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.stereotype.Component;
 
 import com.moe.myfamilybudget.domain.bankpointage.model.Account;
 import com.moe.myfamilybudget.domain.bankpointage.port.AccountStore;
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceContext;
 
 /** Implémentation JPA de {@link AccountStore} (CPT-01 à CPT-03, CPT-07). */
 @Component
@@ -21,7 +23,8 @@ public class JpaAccountStore implements AccountStore {
 
     @Override
     public List<Account> findAll() {
-        return repository.findAll().stream().map(this::toModel).toList();
+        UUID workspaceId = WorkspaceContext.requireCurrentWorkspaceId();
+        return repository.findAllByWorkspaceId(workspaceId).stream().map(this::toModel).toList();
     }
 
     /**
@@ -33,25 +36,32 @@ public class JpaAccountStore implements AccountStore {
         if (id == null) {
             return Optional.empty();
         }
-        return repository.findById(id).map(this::toModel);
+        UUID workspaceId = WorkspaceContext.requireCurrentWorkspaceId();
+        return repository.findByWorkspaceIdAndId(workspaceId, id).map(this::toModel);
     }
 
     @Override
     public Account create(String label) {
+        UUID workspaceId = WorkspaceContext.requireCurrentWorkspaceId();
         Account account = Account.create(label);
-        repository.save(new AccountEntity(account.id(), account.label(), account.status(),
-                account.initialBalance(), account.pivotDate(), account.pivotMode(), account.balanceAtPivotDate()));
+        AccountEntity entity = new AccountEntity(account.id(), account.label(), account.status(),
+                account.initialBalance(), account.pivotDate(), account.pivotMode(), account.balanceAtPivotDate());
+        entity.setWorkspaceId(workspaceId);
+        repository.save(entity);
         return account;
     }
 
     /** CPT-21B : voir {@link AccountStore#restore}. */
     @Override
     public void restore(Account account) {
-        if (repository.findById(account.id()).isPresent()) {
+        UUID workspaceId = WorkspaceContext.requireCurrentWorkspaceId();
+        if (repository.findByWorkspaceIdAndId(workspaceId, account.id()).isPresent()) {
             throw new IllegalArgumentException("Compte déjà existant : " + account.id());
         }
-        repository.save(new AccountEntity(account.id(), account.label(), account.status(),
-                account.initialBalance(), account.pivotDate(), account.pivotMode(), account.balanceAtPivotDate()));
+        AccountEntity entity = new AccountEntity(account.id(), account.label(), account.status(),
+                account.initialBalance(), account.pivotDate(), account.pivotMode(), account.balanceAtPivotDate());
+        entity.setWorkspaceId(workspaceId);
+        repository.save(entity);
     }
 
     @Override
@@ -94,7 +104,8 @@ public class JpaAccountStore implements AccountStore {
     }
 
     private AccountEntity find(String id) {
-        return repository.findById(id)
+        UUID workspaceId = WorkspaceContext.requireCurrentWorkspaceId();
+        return repository.findByWorkspaceIdAndId(workspaceId, id)
                 .orElseThrow(() -> new IllegalArgumentException("Compte introuvable : " + id));
     }
 

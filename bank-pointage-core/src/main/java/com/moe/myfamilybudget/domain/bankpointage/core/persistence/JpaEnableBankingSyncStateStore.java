@@ -2,10 +2,12 @@ package com.moe.myfamilybudget.domain.bankpointage.core.persistence;
 
 import java.time.Instant;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.stereotype.Component;
 
 import com.moe.myfamilybudget.domain.bankpointage.port.EnableBankingSyncStateStore;
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceContext;
 
 /**
  * Implémentation JPA de {@link EnableBankingSyncStateStore} : une ligne par compte, remplacée à chaque
@@ -22,11 +24,22 @@ public class JpaEnableBankingSyncStateStore implements EnableBankingSyncStateSto
 
     @Override
     public Optional<String> findLastBookingDate(String accountUid) {
-        return repository.findById(accountUid).map(EnableBankingSyncStateEntity::getLastBookingDate);
+        UUID workspaceId = WorkspaceContext.requireCurrentWorkspaceId();
+        return repository.findByWorkspaceIdAndAccountUid(workspaceId, accountUid)
+                .map(EnableBankingSyncStateEntity::getLastBookingDate);
     }
 
     @Override
     public void save(String accountUid, String lastBookingDate, Instant lastSyncAt) {
-        repository.save(new EnableBankingSyncStateEntity(accountUid, lastBookingDate, lastSyncAt));
+        UUID workspaceId = WorkspaceContext.requireCurrentWorkspaceId();
+        EnableBankingSyncStateEntity entity = repository.findByWorkspaceIdAndAccountUid(workspaceId, accountUid)
+                .orElseGet(() -> {
+                    EnableBankingSyncStateEntity created = new EnableBankingSyncStateEntity(accountUid, lastBookingDate, lastSyncAt);
+                    created.setWorkspaceId(workspaceId);
+                    return created;
+                });
+        entity.setLastBookingDate(lastBookingDate);
+        entity.setLastSyncAt(lastSyncAt);
+        repository.save(entity);
     }
 }

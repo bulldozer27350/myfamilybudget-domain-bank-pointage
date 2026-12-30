@@ -4,11 +4,16 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Function;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.extension.ExtensionContext;
+import org.junit.jupiter.api.extension.InvocationInterceptor;
+import org.junit.jupiter.api.extension.ReflectiveInvocationContext;
 import org.springframework.data.domain.Example;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -16,11 +21,38 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.repository.query.FluentQuery.FetchableFluentQuery;
 
 import com.moe.myfamilybudget.domain.bankpointage.model.Account;
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+@ExtendWith(JpaAccountStoreTest.WorkspaceExtension.class)
 class JpaAccountStoreTest {
+
+    static class WorkspaceExtension implements InvocationInterceptor {
+        @Override
+        public void interceptTestMethod(Invocation<Void> invocation,
+                                        ReflectiveInvocationContext<java.lang.reflect.Method> invocationContext,
+                                        ExtensionContext extensionContext) throws Throwable {
+            UUID previous = WorkspaceContext.currentWorkspaceId().orElse(null);
+            try {
+                WorkspaceContext.callInWorkspace(WorkspaceContext.SINGLE_USER_WORKSPACE_ID, () -> {
+                    try {
+                        invocation.proceed();
+                        return null;
+                    } catch (Throwable t) {
+                        throw new WrappedThrowable(t);
+                    }
+                });
+            } catch (WrappedThrowable w) {
+                throw w.getCause();
+            }
+        }
+    }
+
+    private static class WrappedThrowable extends RuntimeException {
+        WrappedThrowable(Throwable cause) { super(cause); }
+    }
 
     private InMemoryAccountRepository repository;
     private JpaAccountStore store;
@@ -151,6 +183,18 @@ class JpaAccountStoreTest {
         @Override
         public Optional<AccountEntity> findById(String id) {
             return items.stream().filter(e -> e.getId().equals(id)).findFirst();
+        }
+
+        @Override
+        public List<AccountEntity> findAllByWorkspaceId(UUID workspaceId) {
+            return items.stream().filter(e -> workspaceId.equals(e.getWorkspaceId())).toList();
+        }
+
+        @Override
+        public Optional<AccountEntity> findByWorkspaceIdAndId(UUID workspaceId, String id) {
+            return items.stream()
+                    .filter(e -> workspaceId.equals(e.getWorkspaceId()) && e.getId().equals(id))
+                    .findFirst();
         }
 
         @Override

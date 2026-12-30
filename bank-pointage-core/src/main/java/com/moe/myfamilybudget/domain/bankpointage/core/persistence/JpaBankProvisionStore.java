@@ -4,12 +4,14 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.moe.myfamilybudget.domain.bankpointage.port.BankProvisionStore;
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceContext;
 
 @Component
 public class JpaBankProvisionStore implements BankProvisionStore {
@@ -25,7 +27,8 @@ public class JpaBankProvisionStore implements BankProvisionStore {
         if (monthISO == null || monthISO.isBlank()) {
             return Set.of();
         }
-        return repository.findAllByMonth(monthISO).stream()
+        UUID workspaceId = WorkspaceContext.requireCurrentWorkspaceId();
+        return repository.findAllByWorkspaceIdAndMonth(workspaceId, monthISO).stream()
                 .filter(BankLineProvisionEntity::isProvisioned)
                 .map(BankLineProvisionEntity::getBudgetLineId)
                 .collect(Collectors.toSet());
@@ -36,7 +39,8 @@ public class JpaBankProvisionStore implements BankProvisionStore {
         if (monthISO == null || budgetLineId == null) {
             return false;
         }
-        return repository.findByMonthAndBudgetLineId(monthISO, budgetLineId)
+        UUID workspaceId = WorkspaceContext.requireCurrentWorkspaceId();
+        return repository.findByWorkspaceIdAndMonthAndBudgetLineId(workspaceId, monthISO, budgetLineId)
                 .map(BankLineProvisionEntity::isProvisioned)
                 .orElse(false);
     }
@@ -47,7 +51,8 @@ public class JpaBankProvisionStore implements BankProvisionStore {
         if (monthISO == null || budgetLineId == null) {
             return false;
         }
-        Optional<BankLineProvisionEntity> opt = repository.findByMonthAndBudgetLineId(monthISO, budgetLineId);
+        UUID workspaceId = WorkspaceContext.requireCurrentWorkspaceId();
+        Optional<BankLineProvisionEntity> opt = repository.findByWorkspaceIdAndMonthAndBudgetLineId(workspaceId, monthISO, budgetLineId);
         if (opt.isPresent()) {
             BankLineProvisionEntity entity = opt.get();
             boolean next = !entity.isProvisioned();
@@ -56,6 +61,7 @@ public class JpaBankProvisionStore implements BankProvisionStore {
             return next;
         } else {
             BankLineProvisionEntity entity = new BankLineProvisionEntity(monthISO, budgetLineId, true);
+            entity.setWorkspaceId(workspaceId);
             repository.save(entity);
             return true;
         }
@@ -67,20 +73,23 @@ public class JpaBankProvisionStore implements BankProvisionStore {
         if (monthISO == null || budgetLineId == null) {
             return;
         }
-        Optional<BankLineProvisionEntity> opt = repository.findByMonthAndBudgetLineId(monthISO, budgetLineId);
+        UUID workspaceId = WorkspaceContext.requireCurrentWorkspaceId();
+        Optional<BankLineProvisionEntity> opt = repository.findByWorkspaceIdAndMonthAndBudgetLineId(workspaceId, monthISO, budgetLineId);
         if (opt.isPresent()) {
             BankLineProvisionEntity entity = opt.get();
             entity.setProvisioned(provisioned);
             repository.save(entity);
         } else {
             BankLineProvisionEntity entity = new BankLineProvisionEntity(monthISO, budgetLineId, provisioned);
+            entity.setWorkspaceId(workspaceId);
             repository.save(entity);
         }
     }
 
     @Override
     public List<BankProvisionItem> getAllProvisions() {
-        return repository.findAll().stream()
+        UUID workspaceId = WorkspaceContext.requireCurrentWorkspaceId();
+        return repository.findAllByWorkspaceId(workspaceId).stream()
                 .map(e -> new BankProvisionItem(e.getMonth(), e.getBudgetLineId(), e.isProvisioned()))
                 .toList();
     }

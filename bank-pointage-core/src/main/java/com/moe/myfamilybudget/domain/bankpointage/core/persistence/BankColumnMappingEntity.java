@@ -1,11 +1,14 @@
 package com.moe.myfamilybudget.domain.bankpointage.core.persistence;
 
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceScopedEntity;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-
-import org.springframework.data.domain.Persistable;
+import jakarta.persistence.UniqueConstraint;
 
 /**
  * Configuration de mapping des colonnes CSV, ligne unique (id fixe {@code 1}), etape 3 de la migration
@@ -19,13 +22,14 @@ import org.springframework.data.domain.Persistable;
  * voir la note de {@link BankCategoryEntity}.
  */
 @Entity
-@Table(name = "bank_column_mapping")
-public class BankColumnMappingEntity implements Persistable<Long> {
-
-    public static final long SINGLETON_ID = 1L;
+@Table(name = "bank_column_mapping", uniqueConstraints = {
+        @UniqueConstraint(name = "uq_bank_column_mapping_workspace", columnNames = "workspace_id")
+})
+public class BankColumnMappingEntity extends WorkspaceScopedEntity {
 
     @Id
-    private Long id = SINGLETON_ID;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
     @Column(name = "delimiter")
     private String delimiter;
@@ -63,7 +67,6 @@ public class BankColumnMappingEntity implements Persistable<Long> {
     public BankColumnMappingEntity(String delimiter, String dateFormat, Boolean hasHeader, Integer dateCol,
             Integer labelCol, Integer typeCol, Integer amountCol, String extraLabelColsCsv,
             String creditColsCsv, String debitColsCsv) {
-        this.id = SINGLETON_ID;
         this.delimiter = delimiter;
         this.dateFormat = dateFormat;
         this.hasHeader = hasHeader;
@@ -78,11 +81,6 @@ public class BankColumnMappingEntity implements Persistable<Long> {
 
     public Long getId() {
         return id;
-    }
-
-    @Override
-    public boolean isNew() {
-        return true;
     }
 
     public String getDelimiter() {

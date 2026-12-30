@@ -2,6 +2,7 @@ package com.moe.myfamilybudget.domain.bankpointage.core.persistence;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -18,4 +19,8 @@ import org.springframework.stereotype.Repository;
 public interface BankPendingOperationSplitRepository extends JpaRepository<BankPendingOperationSplitEntity, String> {
 
     List<BankPendingOperationSplitEntity> findByPendingOperationIdIn(Collection<String> pendingOperationIds);
+
+    List<BankPendingOperationSplitEntity> findAllByWorkspaceId(UUID workspaceId);
+
+    void deleteAllByWorkspaceId(UUID workspaceId);
 }

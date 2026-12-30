@@ -1,6 +1,8 @@
 package com.moe.myfamilybudget.domain.bankpointage.core.persistence;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -48,7 +50,8 @@ public interface BankTransactionRepository extends JpaRepository<BankTransaction
 
     @Query("""
             SELECT t FROM BankTransactionEntity t
-            WHERE (:categorized IS NULL
+            WHERE t.workspaceId = :workspaceId
+              AND (:categorized IS NULL
                    OR (:categorized = true AND t.categoryId IS NOT NULL)
                    OR (:categorized = false AND t.categoryId IS NULL))
               AND (:search IS NULL
@@ -62,17 +65,19 @@ public interface BankTransactionRepository extends JpaRepository<BankTransaction
                    OR CAST(t.amount AS string) LIKE CONCAT('%', CAST(:amountFilter AS string), '%'))
               AND (:categoryFilter IS NULL
                    OR (CAST(:categoryFilter AS string) = '__none__' AND t.categoryId IS NULL
-                       AND NOT EXISTS (SELECT 1 FROM BankTransactionSplitEntity s WHERE s.transactionId = t.id))
+                       AND NOT EXISTS (SELECT 1 FROM BankTransactionSplitEntity s WHERE s.transactionId = t.id AND s.workspaceId = :workspaceId))
                    OR (CAST(:categoryFilter AS string) = '__split__'
-                       AND EXISTS (SELECT 1 FROM BankTransactionSplitEntity s WHERE s.transactionId = t.id))
+                       AND EXISTS (SELECT 1 FROM BankTransactionSplitEntity s WHERE s.transactionId = t.id AND s.workspaceId = :workspaceId))
                    OR (CAST(:categoryFilter AS string) NOT IN ('__none__', '__split__')
                        AND (t.categoryId = CAST(:categoryFilter AS string)
                             OR EXISTS (SELECT 1 FROM BankTransactionSplitEntity s
                                        WHERE s.transactionId = t.id
+                                             AND s.workspaceId = :workspaceId
                                              AND s.categoryId = CAST(:categoryFilter AS string)))))
               AND (:accountId IS NULL OR t.accountId = CAST(:accountId AS string))
             """)
-    Page<BankTransactionEntity> search(@Param("categorized") Boolean categorized,
+    Page<BankTransactionEntity> search(@Param("workspaceId") UUID workspaceId,
+                                        @Param("categorized") Boolean categorized,
                                         @Param("search") String search,
                                         @Param("dateFilter") String dateFilter,
                                         @Param("amountFilter") String amountFilter,
@@ -87,4 +92,12 @@ public interface BankTransactionRepository extends JpaRepository<BankTransaction
      * jamais un écran mais uniquement un calcul interne sur l'ensemble des transactions du compte.
      */
     List<BankTransactionEntity> findByAccountId(String accountId);
+
+    List<BankTransactionEntity> findAllByWorkspaceId(UUID workspaceId);
+
+    List<BankTransactionEntity> findByWorkspaceIdAndAccountId(UUID workspaceId, String accountId);
+
+    List<BankTransactionEntity> findAllByWorkspaceIdAndIdIn(UUID workspaceId, Collection<String> ids);
+
+    void deleteAllByWorkspaceId(UUID workspaceId);
 }

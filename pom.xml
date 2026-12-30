@@ -33,7 +33,7 @@
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
         <!-- Version clé partagée via le BOM MyFamilyBudget -->
-        <myfamilybudget-bom.version>1.0.0-SNAPSHOT</myfamilybudget-bom.version>
+        <myfamilybudget-bom.version>0.3.1-SNAPSHOT</myfamilybudget-bom.version>
 
         <!-- Versions des plugins de build -->
         <maven-compiler-plugin.version>3.13.0</maven-compiler-plugin.version>

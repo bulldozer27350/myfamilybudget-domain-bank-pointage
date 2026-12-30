@@ -1,5 +1,7 @@
 package com.moe.myfamilybudget.domain.bankpointage.core.persistence;
 
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceScopedEntity;
+
 import java.math.BigDecimal;
 
 import jakarta.persistence.Column;
@@ -9,10 +11,10 @@ import jakarta.persistence.Table;
 
 import org.springframework.data.domain.Persistable;
 
-/** Opération en attente (chèque émis, CB différée...), étape 3 de la migration relationnelle (bank-reloc-core-6). */
+/** OpÃ©ration en attente (chÃ¨que Ã©mis, CB diffÃ©rÃ©e...), Ã©tape 3 de la migration relationnelle (bank-reloc-core-6). */
 @Entity
 @Table(name = "bank_pending_operation")
-public class BankPendingOperationEntity implements Persistable<String> {
+public class BankPendingOperationEntity extends WorkspaceScopedEntity implements Persistable<String> {
 
     @Id
     @Column(name = "id")
@@ -57,7 +59,7 @@ public class BankPendingOperationEntity implements Persistable<String> {
     @Column(name = "origin", nullable = false)
     private String origin = "manual";
 
-    /** CPT-02/CPT-04B : même remarque que {@link BankTransactionEntity#getAccountId()}. */
+    /** CPT-02/CPT-04B : mÃªme remarque que {@link BankTransactionEntity#getAccountId()}. */
     @Column(name = "account_id")
     private String accountId;
 

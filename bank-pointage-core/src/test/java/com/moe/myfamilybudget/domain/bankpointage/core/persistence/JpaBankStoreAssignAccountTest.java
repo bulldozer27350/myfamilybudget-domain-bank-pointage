@@ -5,9 +5,11 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.context.ApplicationEventPublisher;
 
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportMutatedEvent;
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceContext;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -23,6 +25,7 @@ import static org.mockito.Mockito.when;
  * {@link JpaBankStore#replaceMatchingForMonth} (voir {@code JpaBankStoreMatchingReplaceTest}) —
  * jamais les 9 autres repositories du silo.
  */
+@ExtendWith(JpaAccountStoreTest.WorkspaceExtension.class)
 class JpaBankStoreAssignAccountTest {
 
     private BankColumnMappingRepository columnMappingRepository;
@@ -61,7 +64,7 @@ class JpaBankStoreAssignAccountTest {
     void testAssignsAccountToFoundTransactions() {
         BankTransactionEntity tx1 = newTransaction("tx-1");
         BankTransactionEntity tx2 = newTransaction("tx-2");
-        when(transactionRepository.findAllById(List.of("tx-1", "tx-2"))).thenReturn(List.of(tx1, tx2));
+        when(transactionRepository.findAllByWorkspaceIdAndIdIn(WorkspaceContext.SINGLE_USER_WORKSPACE_ID, List.of("tx-1", "tx-2"))).thenReturn(List.of(tx1, tx2));
 
         store.assignAccountToTransactions(List.of("tx-1", "tx-2"), "compte-principal");
 
@@ -74,7 +77,7 @@ class JpaBankStoreAssignAccountTest {
     @Test
     @DisplayName("assignAccountToTransactions ignore silencieusement les identifiants introuvables")
     void testIgnoresUnknownIds() {
-        when(transactionRepository.findAllById(anyList())).thenReturn(List.of());
+        when(transactionRepository.findAllByWorkspaceIdAndIdIn(any(), anyList())).thenReturn(List.of());
 
         store.assignAccountToTransactions(List.of("tx-disparue"), "compte-principal");
 
@@ -95,7 +98,7 @@ class JpaBankStoreAssignAccountTest {
     @DisplayName("assignAccountToTransactions ne touche a aucune autre table du silo")
     void testDoesNotTouchUnrelatedTables() {
         BankTransactionEntity tx = newTransaction("tx-1");
-        when(transactionRepository.findAllById(List.of("tx-1"))).thenReturn(List.of(tx));
+        when(transactionRepository.findAllByWorkspaceIdAndIdIn(WorkspaceContext.SINGLE_USER_WORKSPACE_ID, List.of("tx-1"))).thenReturn(List.of(tx));
 
         store.assignAccountToTransactions(List.of("tx-1"), "compte-principal");
 
