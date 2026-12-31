@@ -18,6 +18,8 @@
     }
   ],
   "commits_since_last_tag": [
+    "fix(bank-pointage-core): corrige le defaut UUID non quote du changelog workspace_id",
+    "chore: met a jour version-suggestion.json (REL-050) [skip ci]",
     "fix(workspace): remplace les cles primaires mono-colonne par des cles surrogate + UNIQUE(workspace_id)",
     "feat(workspace): isole le silo bank-pointage par Workspace avec RLS PostgreSQL",
     "chore: met a jour version-suggestion.json (REL-050) [skip ci]",
