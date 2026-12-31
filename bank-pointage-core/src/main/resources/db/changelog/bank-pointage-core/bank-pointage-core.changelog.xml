@@ -442,56 +442,56 @@
 
     <changeSet author="epic-08" id="bank-pointage-core-workspace-columns">
         <addColumn tableName="account">
-            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+            <column name="workspace_id" type="UUID" defaultValueComputed="CAST('00000000-0000-0000-0000-000000000001' AS UUID)"><constraints nullable="false"/></column>
         </addColumn>
         <addColumn tableName="bank_category">
-            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+            <column name="workspace_id" type="UUID" defaultValueComputed="CAST('00000000-0000-0000-0000-000000000001' AS UUID)"><constraints nullable="false"/></column>
         </addColumn>
         <addColumn tableName="bank_column_mapping">
-            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+            <column name="workspace_id" type="UUID" defaultValueComputed="CAST('00000000-0000-0000-0000-000000000001' AS UUID)"><constraints nullable="false"/></column>
         </addColumn>
         <addColumn tableName="bank_import_document">
-            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+            <column name="workspace_id" type="UUID" defaultValueComputed="CAST('00000000-0000-0000-0000-000000000001' AS UUID)"><constraints nullable="false"/></column>
         </addColumn>
         <addColumn tableName="bank_line_provision">
-            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+            <column name="workspace_id" type="UUID" defaultValueComputed="CAST('00000000-0000-0000-0000-000000000001' AS UUID)"><constraints nullable="false"/></column>
         </addColumn>
         <dropUniqueConstraint tableName="bank_line_provision" constraintName="bank_line_provision_uk"/>
         <addUniqueConstraint tableName="bank_line_provision"
                              columnNames="workspace_id, matching_month, budget_line_id"
                              constraintName="uq_bank_line_provision_workspace_month_line"/>
         <addColumn tableName="bank_matching">
-            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+            <column name="workspace_id" type="UUID" defaultValueComputed="CAST('00000000-0000-0000-0000-000000000001' AS UUID)"><constraints nullable="false"/></column>
         </addColumn>
         <addColumn tableName="bank_matching_link">
-            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+            <column name="workspace_id" type="UUID" defaultValueComputed="CAST('00000000-0000-0000-0000-000000000001' AS UUID)"><constraints nullable="false"/></column>
         </addColumn>
         <addColumn tableName="bank_matching_link_tx">
-            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+            <column name="workspace_id" type="UUID" defaultValueComputed="CAST('00000000-0000-0000-0000-000000000001' AS UUID)"><constraints nullable="false"/></column>
         </addColumn>
         <addColumn tableName="bank_pending_operation">
-            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+            <column name="workspace_id" type="UUID" defaultValueComputed="CAST('00000000-0000-0000-0000-000000000001' AS UUID)"><constraints nullable="false"/></column>
         </addColumn>
         <addColumn tableName="bank_pending_operation_split">
-            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+            <column name="workspace_id" type="UUID" defaultValueComputed="CAST('00000000-0000-0000-0000-000000000001' AS UUID)"><constraints nullable="false"/></column>
         </addColumn>
         <addColumn tableName="bank_rule">
-            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+            <column name="workspace_id" type="UUID" defaultValueComputed="CAST('00000000-0000-0000-0000-000000000001' AS UUID)"><constraints nullable="false"/></column>
         </addColumn>
         <addColumn tableName="bank_transaction">
-            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+            <column name="workspace_id" type="UUID" defaultValueComputed="CAST('00000000-0000-0000-0000-000000000001' AS UUID)"><constraints nullable="false"/></column>
         </addColumn>
         <addColumn tableName="bank_transaction_split">
-            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+            <column name="workspace_id" type="UUID" defaultValueComputed="CAST('00000000-0000-0000-0000-000000000001' AS UUID)"><constraints nullable="false"/></column>
         </addColumn>
         <addColumn tableName="enable_banking_account_link">
-            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+            <column name="workspace_id" type="UUID" defaultValueComputed="CAST('00000000-0000-0000-0000-000000000001' AS UUID)"><constraints nullable="false"/></column>
         </addColumn>
         <addColumn tableName="enable_banking_sync_settings">
-            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+            <column name="workspace_id" type="UUID" defaultValueComputed="CAST('00000000-0000-0000-0000-000000000001' AS UUID)"><constraints nullable="false"/></column>
         </addColumn>
         <addColumn tableName="enable_banking_sync_state">
-            <column name="workspace_id" type="UUID" defaultValue="00000000-0000-0000-0000-000000000001"><constraints nullable="false"/></column>
+            <column name="workspace_id" type="UUID" defaultValueComputed="CAST('00000000-0000-0000-0000-000000000001' AS UUID)"><constraints nullable="false"/></column>
         </addColumn>
     </changeSet>
 
