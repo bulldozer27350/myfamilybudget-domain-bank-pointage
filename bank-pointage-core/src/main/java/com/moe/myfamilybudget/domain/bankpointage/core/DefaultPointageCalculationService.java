@@ -304,7 +304,9 @@ public final class DefaultPointageCalculationService implements PointageCalculat
             if (dash > 0 && dash + 3 <= monthISO.length()) {
                 return Integer.parseInt(monthISO.substring(dash + 1, dash + 3));
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            LOG.debug("Mois ISO illisible, ignoré : '{}'", monthISO, e);
+        }
         return null;
     }
 
