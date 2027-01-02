@@ -18,6 +18,8 @@
     }
   ],
   "commits_since_last_tag": [
+    "fix(pointage): journaliser le mois ISO illisible dans parseMonthNumber",
+    "chore: met a jour version-suggestion.json (REL-050) [skip ci]",
     "fix(bank-pointage-core): corrige le defaut UUID non quote du changelog workspace_id",
     "chore: met a jour version-suggestion.json (REL-050) [skip ci]",
     "fix(workspace): remplace les cles primaires mono-colonne par des cles surrogate + UNIQUE(workspace_id)",
