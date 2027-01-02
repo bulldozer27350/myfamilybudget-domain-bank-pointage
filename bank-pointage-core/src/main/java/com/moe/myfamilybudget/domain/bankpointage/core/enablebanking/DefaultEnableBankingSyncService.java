@@ -137,9 +137,30 @@ public class DefaultEnableBankingSyncService implements EnableBankingSyncService
 
         List<AccountResult> results = new ArrayList<>();
         for (EnableBankingAccounts.Account account : config.accounts()) {
-            results.add(syncAccount(account));
+            results.add(syncAccountSafely(account));
         }
         return new EnableBankingSyncResult(results);
+    }
+
+    /**
+     * CPT-INC-01 (incident constaté : une erreur inattendue sur un compte, par ex. un adaptateur
+     * {@code BankImportModifier} ne surchargeant pas encore {@link BankImportModifier#findTransactionsByAccount}
+     * ou {@link BankImportModifier#assignAccountToTransactions}, faisait échouer {@link #sync()} avant même
+     * d'atteindre les comptes suivants de {@link EnableBankingConfig#accounts()}) : isole {@link #syncAccount}
+     * par compte, pour qu'une erreur sur l'un d'eux n'empêche pas la synchronisation des autres. {@link
+     * EnableBankingException} est déjà traitée à l'intérieur de {@link #syncAccount} (résultat avec message
+     * d'erreur, sans lever) ; cette coquille ne traite donc que l'imprévu, qu'elle journalise avec sa trace
+     * complète (contrairement au cas {@link EnableBankingException}, déjà attendu et donc journalisé sans
+     * trace) avant de le refléter dans {@link AccountResult#error()} comme n'importe quel autre échec de
+     * compte.
+     */
+    private AccountResult syncAccountSafely(EnableBankingAccounts.Account account) {
+        try {
+            return syncAccount(account);
+        } catch (RuntimeException e) {
+            log.error("Échec inattendu de la synchronisation pour {} : {}", account.label(), e.getMessage(), e);
+            return new AccountResult(account.label(), 0, 0, 0, e.getMessage(), false);
+        }
     }
 
     private AccountResult syncAccount(EnableBankingAccounts.Account account) {

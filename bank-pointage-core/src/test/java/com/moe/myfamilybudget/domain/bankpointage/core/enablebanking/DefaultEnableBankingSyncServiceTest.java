@@ -257,6 +257,44 @@ class DefaultEnableBankingSyncServiceTest {
         assertThrows(UnsupportedOperationException.class, () -> service.linkAccount("Compte ****1234", "peu-importe"));
     }
 
+    @Test
+    @DisplayName("CPT-INC-01 : une erreur inattendue sur un compte n'interrompt pas la synchronisation des "
+            + "autres comptes configures")
+    void unexpected_failure_on_one_account_does_not_abort_sync_of_the_others(@TempDir Path tempDir) throws Exception {
+        EnableBankingConfig config = configuredWith(tempDir, "Compte A|uid-1;Compte B|uid-2");
+        RuntimeException boom = new IllegalStateException("boom");
+        EnableBankingSyncStateStore stateStore = new EnableBankingSyncStateStore() {
+            @Override
+            public Optional<String> findLastBookingDate(String accountUid) {
+                if ("uid-1".equals(accountUid)) {
+                    throw boom;
+                }
+                return Optional.empty();
+            }
+
+            @Override
+            public void save(String accountUid, String lastBookingDate, Instant lastSyncAt) {
+            }
+        };
+
+        DefaultEnableBankingSyncService service = new DefaultEnableBankingSyncService(
+                config, new EnableBankingClient(config), stateStore, noOpModifier(), null,
+                new InMemoryAccountStore(), new InMemoryAccountLinkStore());
+
+        EnableBankingSyncResult result = service.sync();
+
+        assertEquals(2, result.accounts().size());
+        EnableBankingSyncResult.AccountResult firstAccountResult = result.accounts().get(0);
+        assertEquals("Compte A", firstAccountResult.label());
+        assertFalse(firstAccountResult.skipped());
+        assertEquals("boom", firstAccountResult.error());
+        // Le compte B a ete atteint malgre l'echec du compte A ci-dessus : que sa propre synchronisation
+        // reussisse ou non (client Enable Banking injoignable dans cet environnement de test), ce second
+        // AccountResult existe, preuve que la boucle sync() n'a pas ete interrompue par l'exception du
+        // premier compte.
+        assertEquals("Compte B", result.accounts().get(1).label());
+    }
+
     private static EnableBankingConfig configuredWith(Path tempDir, String accountsRaw) throws Exception {
         KeyPairGenerator gen = KeyPairGenerator.getInstance("RSA");
         gen.initialize(2048);
